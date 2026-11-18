@@ -1,0 +1,342 @@
+options:
+  parameters:
+    alias: ''
+    author: ''
+    catch_exceptions: 'True'
+    comment: ''
+    copyright: ''
+    description: ''
+    gen_linking: dynamic
+    generate_options: qt_gui
+    generator_class_name: PythonQtGuiGenerator
+    generator_module: gnuradio.grc.workflows.python_qt_gui
+    hier_block_src_path: '.:'
+    id: untitled
+    max_nouts: '0'
+    output_language: python
+    qt_qss_theme: ''
+    realtime_scheduling: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    thread_safe_setters: ''
+    title: Not titled yet
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: samp_rate
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: ''
+    label: ''
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: float
+    start: '0'
+    step: 10k
+    stop: 1M
+    value: '50'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [32, 224.0]
+    rotation: 0
+    state: enabled
+- name: window_size
+  id: variable_qtgui_range
+  parameters:
+    comment: ''
+    gui_hint: ''
+    label: ''
+    min_len: '200'
+    orient: QtCore.Qt.Horizontal
+    rangeType: int
+    start: '16'
+    step: '1'
+    stop: '64'
+    value: '48'
+    widget: counter_slider
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [200, 8.0]
+    rotation: 0
+    state: enabled
+- name: blocks_complex_to_mag_0
+  id: blocks_complex_to_mag
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1208, 136.0]
+    rotation: 0
+    state: enabled
+- name: blocks_complex_to_mag_squared_0
+  id: blocks_complex_to_mag_squared
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [880, 208.0]
+    rotation: 0
+    state: enabled
+- name: blocks_conjugate_cc_0
+  id: blocks_conjugate_cc
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [736, 72.0]
+    rotation: 0
+    state: enabled
+- name: blocks_delay_0
+  id: blocks_delay
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    delay: '16'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_ports: '1'
+    showports: 'False'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [496, 72.0]
+    rotation: 0
+    state: enabled
+- name: blocks_divide_xx_0
+  id: blocks_divide_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_inputs: '2'
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1376, 184.0]
+    rotation: 0
+    state: enabled
+- name: blocks_multiply_xx_0
+  id: blocks_multiply_xx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_inputs: '2'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [888, 120.0]
+    rotation: 0
+    state: enabled
+- name: epy_block_0
+  id: epy_block
+  parameters:
+    _source_code: "\nimport numpy as np\nimport pmt\nfrom gnuradio import gr\n\n\n\
+      class blk(gr.basic_block):\n\n    def __init__(self,\n                 threshold=0.8,\n\
+      \                 plateau_length=3,\n                 max_frame_samples=43200):\n\
+      \n        gr.basic_block.__init__(\n            self,\n            name=\"OFDM\
+      \ Sync Short\",\n            in_sig=[\n                np.complex64,  # Original\
+      \ IQ samples\n                np.complex64,  # Complex autocorrelation\n   \
+      \             np.float32     # Normalized correlation\n            ],\n    \
+      \        out_sig=[\n                np.complex64   # Corrected IQ samples\n\
+      \            ]\n        )\n\n        # Configuration\n        self.threshold\
+      \ = threshold\n        self.plateau_length = plateau_length\n        self.max_frame_samples\
+      \ = max_frame_samples\n\n        # State machine\n        self.state = \"SEARCH\"\
+      \n\n        # Plateau detector\n        self.plateau_count = 0\n\n        #\
+      \ Frequency correction\n        self.freq_offset = 0.0\n\n        # Number of\
+      \ samples copied from current frame\n        self.copy_count = 0\n\n       \
+      \ # Stream tag\n        self.tag_key = pmt.intern(\"wifi_start\")\n\n    def\
+      \ forecast(self, noutput_items, ninput_items_required):\n\n        # We need\
+      \ aligned samples from all three inputs.\n        for i in range(3):\n     \
+      \       ninput_items_required[i] = noutput_items\n\n    def general_work(self,\
+      \ input_items, output_items):\n\n        # Input streams\n        iq = input_items[0]\n\
+      \        autocorr = input_items[1]\n        correlation = input_items[2]\n\n\
+      \        # Output stream\n        out = output_items[0]\n\n        # Number\
+      \ of available samples.\n        # Limit processing to output capacity so that\n\
+      \        # a detection can always be copied immediately.\n        n = min(\n\
+      \            len(iq),\n            len(autocorr),\n            len(correlation),\n\
+      \            len(out)\n        )\n\n        consumed = 0\n        produced =\
+      \ 0\n\n        for i in range(n):\n\n            sample = iq[i]\n          \
+      \  corr = correlation[i]\n\n            # ---------------------------------\n\
+      \            # SEARCH STATE\n            # ---------------------------------\n\
+      \n            if self.state == \"SEARCH\":\n\n                if corr > self.threshold:\n\
+      \n                    self.plateau_count += 1\n\n                else:\n\n \
+      \                   self.plateau_count = 0\n\n                # Has a plateau\
+      \ been detected?\n                if self.plateau_count >= self.plateau_length:\n\
+      \n                    self.state = \"COPY\"\n\n                    self.copy_count\
+      \ = 0\n\n                    # Estimate frequency offset.\n                \
+      \    # Correlation phase corresponds to\n                    # a delay of 16\
+      \ samples.\n                    self.freq_offset = (\n                     \
+      \   np.angle(autocorr[i]) / 16.0\n                    )\n\n                \
+      \    self.plateau_count = 0\n\n                    # Mark the first output sample\
+      \ of this frame.\n                    self.add_item_tag(\n                 \
+      \       0,\n                        self.nitems_written(0) + produced,\n   \
+      \                     self.tag_key,\n                        pmt.from_double(float(self.freq_offset))\n\
+      \                    )\n\n                else:\n\n                    # Still\
+      \ searching: discard this sample.\n                    consumed += 1\n     \
+      \               continue\n\n            # ---------------------------------\n\
+      \            # COPY STATE\n            # ---------------------------------\n\
+      \n            if self.state == \"COPY\":\n\n                # Frequency correction.\n\
+      \                phase = -self.freq_offset * self.copy_count\n\n           \
+      \     correction = np.exp(1j * phase)\n\n                out[produced] = sample\
+      \ * correction\n\n                produced += 1\n                consumed +=\
+      \ 1\n\n                self.copy_count += 1\n\n                # End of captured\
+      \ frame.\n                if self.copy_count >= self.max_frame_samples:\n\n\
+      \                    self.state = \"SEARCH\"\n\n                    self.copy_count\
+      \ = 0\n                    self.plateau_count = 0\n\n        # Tell GNU Radio\
+      \ how many samples were consumed\n        # from EACH input stream.\n      \
+      \  self.consume_each(consumed)\n\n        # Tell GNU Radio how many output samples\
+      \ were produced.\n        return produced\n"
+    affinity: ''
+    alias: ''
+    comment: ''
+    max_frame_samples: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    plateau_length: ''
+    threshold: ''
+  states:
+    _io_cache: ('OFDM Sync Short', 'blk', [('threshold', '0.8'), ('plateau_length',
+      '3'), ('max_frame_samples', '43200')], [('0', 'complex', 1), ('1', 'complex',
+      1), ('2', 'float', 1)], [('0', 'complex', 1)], '', ['max_frame_samples', 'plateau_length',
+      'threshold'])
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [920, 384.0]
+    rotation: 180
+    state: enabled
+- name: fir_filter_xxx_0
+  id: fir_filter_xxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    decim: '1'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    samp_delay: '0'
+    taps: '[1.0] * int(window_size)'
+    type: fff
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1120, 192.0]
+    rotation: 0
+    state: enabled
+- name: fir_filter_xxx_0_0
+  id: fir_filter_xxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    decim: '1'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    samp_delay: '0'
+    taps: '[1.0] * int(window_size)'
+    type: ccc
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [984, 120.0]
+    rotation: 0
+    state: enabled
+- name: iio_pluto_source_0
+  id: iio_pluto_source
+  parameters:
+    affinity: ''
+    alias: ''
+    bandwidth: '20000000'
+    bbdc: 'True'
+    buffer_size: '32768'
+    comment: ''
+    filter: ''
+    filter_source: '''Auto'''
+    fpass: '0'
+    frequency: '2400000000'
+    fstop: '0'
+    gain1: '''slow_attack'''
+    len_tag_key: packet_len
+    manual_gain1: '64'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    quadrature: 'True'
+    rfdc: 'True'
+    samplerate: samp_rate
+    type: fc32
+    uri: ''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [304, 164.0]
+    rotation: 0
+    state: enabled
+
+connections:
+- [blocks_complex_to_mag_0, '0', blocks_divide_xx_0, '0']
+- [blocks_complex_to_mag_squared_0, '0', fir_filter_xxx_0, '0']
+- [blocks_conjugate_cc_0, '0', blocks_multiply_xx_0, '0']
+- [blocks_delay_0, '0', blocks_conjugate_cc_0, '0']
+- [blocks_delay_0, '0', epy_block_0, '1']
+- [blocks_divide_xx_0, '0', epy_block_0, '2']
+- [blocks_multiply_xx_0, '0', fir_filter_xxx_0_0, '0']
+- [fir_filter_xxx_0, '0', blocks_divide_xx_0, '1']
+- [fir_filter_xxx_0_0, '0', blocks_complex_to_mag_0, '0']
+- [iio_pluto_source_0, '0', blocks_complex_to_mag_squared_0, '0']
+- [iio_pluto_source_0, '0', blocks_delay_0, '0']
+- [iio_pluto_source_0, '0', blocks_multiply_xx_0, '1']
+- [iio_pluto_source_0, '0', epy_block_0, '0']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.12.0
