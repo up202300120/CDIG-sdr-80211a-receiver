@@ -13,7 +13,6 @@ include(CheckIncludeFileCXX)
 check_include_file_cxx("emmintrin.h" SSE2_SUPPORTED)
 
 list(APPEND ieee802_11_sources
-    chunks_to_symbols_impl.cc
     constellations_impl.cc
     decode_mac.cc
     equalizer/base.cc
@@ -21,19 +20,11 @@ list(APPEND ieee802_11_sources
     equalizer/ls.cc
     equalizer/lms.cc
     equalizer/sta.cc
-    ether_encap_impl.cc
-    extract_csi_impl.cc
     frame_equalizer_impl.cc
-    mac.cc
-    mapper_impl.cc
     parse_mac.cc
-    signal_field_impl.cc
-    sync_long.cc
-    sync_short.cc
     utils.cc
     viterbi_decoder/base.cc
     viterbi_decoder/signal_viterbi_decoder.cc
-    append_crc32_impl.cc
 )
 
 # use SSE2 optimized viterbi implementation if SSE2 is enabled

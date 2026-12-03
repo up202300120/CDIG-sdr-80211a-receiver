@@ -7,7 +7,5 @@
 #
 
 add_subdirectory(bindings)
-foreach(source IN ITEMS __init__.py utils.py)
-    configure_file("${source}" "${CDIG_PYTHON_BUILD_DIR}/${source}" COPYONLY)
-endforeach()
-install(FILES __init__.py utils.py DESTINATION "${CDIG_PYTHON_INSTALL_DIR}")
+configure_file(__init__.py "${CDIG_PYTHON_BUILD_DIR}/__init__.py" COPYONLY)
+install(FILES __init__.py DESTINATION "${CDIG_PYTHON_INSTALL_DIR}")

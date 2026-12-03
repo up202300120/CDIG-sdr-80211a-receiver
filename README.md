@@ -1,105 +1,82 @@
-# IEEE 802.11 OFDM Receiver in GNU Radio
+# CDIG 802.11 OFDM Receiver
 
-Digital Communications (CDIG) project by Ayrton da Cruz and Jorge Antunes.
+A 20 MHz legacy OFDM receiver for GNU Radio Companion and ADALM-Pluto.
+[CDIG_full.grc](src/CDIG_full.grc) runs from IQ through MAC parsing.
+[CDIG.grc](src/CDIG.grc) is the original receiver and constellation display.
 
-The ADALM-Pluto flowgraph receives 20 MHz IEEE 802.11 legacy OFDM through symbol
-equalization. Each output vector contains 48 complex data subcarriers, in
-ascending frequency order. A `wifi_start` tag marks the first output vector
-(the SIGNAL symbol) and carries the carrier frequency offset in radians/sample.
+Digital Communications project by Ayrton da Cruz and Jorge Antunes.
 
-## Run the receiver
+## 1. Build and install
 
-Open [src/CDIG.grc](src/CDIG.grc) in GNU Radio Companion 3.10.12 with `gr-iio`.
-Connect the Pluto over USB and run the flowgraph with F6. The constellation plot
-shows the equalized data subcarriers. The default receive frequency is
-2412 MHz (channel 1). Set the frequency to 2462 MHz for channel 11, where the
-live validation found legacy OFDM traffic. Leave the Pluto URI blank for
-automatic discovery, or use the USB URI shown by `iio_info -s`.
+Use Linux with GNU Radio 3.10, GNU Radio Companion, and the Pluto IIO blocks
+(`gr-iio`). Building the three decoder blocks also requires the GNU Radio
+development headers, a C++17 compiler, CMake, pkg-config, Boost headers,
+spdlog, Python with NumPy and development headers, and pybind11. Use a
+pybind11 version compatible with the one used to build your GNU Radio.
 
-To run the generated program directly:
+From the repo directory, build and install for your user account:
 
 ```sh
-grcc -o /tmp/cdig-build src/CDIG.grc
-python3 /tmp/cdig-build/CDIG.py --frequency 2462000000
-```
-
-Use a Python environment that can import the installed GNU Radio bindings,
-NumPy, PMT and PyQt5.
-
-## Receive chain
-
-1. **Sync Short** detects the 16-sample short-training repetition using a
-   48-sample normalized autocorrelation. Its phase estimates the coarse carrier
-   offset. A fresh detection can supersede an earlier burst.
-2. **Sync Long** finds the two long-training symbols with a matched filter and
-   uses their phase difference to remove the residual carrier offset. It
-   forwards the two training symbols and extracts complete 64-sample windows
-   from the subsequent 80-sample OFDM symbols.
-3. **FFT and equalization** use a shifted 64-point FFT. The equalizer averages
-   the two training symbols to estimate the complex channel at each occupied
-   bin. It uses the four pilots to correct common phase and a phase slope
-   across the subcarriers before returning the 48 data bins.
-
-The baseline GRC graph ends at the constellation. The optional native decoder
-uses the same FFT output and leaves the existing constellation branch intact.
-
-## Run SIGNAL and MAC decoding
-
-Build with CMake, a C++17 compiler, pkg-config, GNU Radio 3.10 development
-libraries, Boost headers, spdlog, Python with NumPy, and pybind11 compatible
-with your GNU Radio build.
-
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$HOME/.local" \
+  -DCDIG_PYTHON_INSTALL_DIR="$(python3 -m site --user-site)/ieee802_11" \
+  -DCDIG_GRC_INSTALL_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/gnuradio/cdig"
 cmake --build build --parallel
-PYTHONPATH="$PWD/build/python" python3 src/receive_frames.py --frequency 2462000000
+cmake --install build
+python3 -c 'from ieee802_11 import frame_equalizer, decode_mac, parse_mac'
 ```
 
-The launcher compiles and opens the original GRC graph. It connects the shifted
-FFT output to the native Frame Equalizer, which decodes SIGNAL and sends the
-DATA decisions and frame metadata to Decode MAC. Decode MAC emits CRC-valid
-frames as PDUs. Parse MAC adds the MAC header fields and the launcher prints each
-frame's subtype, length and legacy PHY rate. The parsed PDUs are available on
-Parse MAC's `out` message port.
+## 2. Run in Companion
 
-The decoder handles the eight legacy 20 MHz OFDM rates from 6 to 54 Mb/s. Pluto
-USB overflows can introduce capture gaps and incomplete frames.
+1. Plug in the Pluto over USB. Open [CDIG_full.grc](src/CDIG_full.grc) in GNU Radio Companion. Restart Companion first if it was open during installation.
+2. Set **Receive center frequency** to the channel you want. The live test used **2462000000 Hz** (channel 11). Leave the Pluto URI blank for automatic discovery, or run `iio_info -s` and enter the reported USB URI.
+3. Press **F6**. The constellation window shows equalized data tones. The run console shows metadata for CRC-valid frames via Message Debug.
 
-## Reproduce the tests
+The FFT feeds the original constellation branch and the native receive chain.
+**Frame Equalizer** decodes SIGNAL and selects the DATA modulation. **Decode MAC**
+recovers the bytes and checks the frame checksum. **Parse MAC** adds header
+metadata such as frame subtype and addresses. The
+[block guide](doc/OFDM%20SIGNAL%20and%20MAC%20Decode%20Guide.pdf) explains the
+signal processing and the interfaces between blocks.
+
+If Companion shows red **Missing Block** boxes, check the import above and
+restart Companion so it rescans the installed block definitions. If it warns
+about a missing `x-terminal-emulator`, set `xterm_executable` to an installed
+terminal such as `/usr/bin/konsole` in the `[grc]` section of your GNU Radio
+user configuration.
+
+## 3. Reproduce the tests
 
 ```sh
 python3 tests/check_receiver.py
-python3 tests/check_receiver.py --pluto-uri usb:1.3.5 --channels 11 --samples 30000000
+python3 tests/check_mac_receiver.py
+python3 tests/check_mac_receiver.py --pluto-uri usb:1.3.5 --channels 11 --samples 30000000
 ```
 
-The test compiles the GRC file and probes its 48-bin output. The generated IQ
-cases check equalized bin values, decisions, carrier offset, SIGNAL headers,
-pilot polarity wraparound, reacquisition and noise rejection. The Pluto test
-receives ambient traffic and checks the first equalized symbol against the
-legacy SIGNAL rate, reserved bit, parity, tail and BPSK constellation. Use
-your Pluto's current URI if it differs from the example.
+Replace the example USB URI with yours. Both tests compile the checked-in
+Companion graphs. The hardware test receives ambient traffic and prints
+aggregate results without saving IQ or frame payloads.
 
-The full IQ-to-MAC path also has a generated-signal test and a live Pluto test:
+## Results
 
-```sh
-PYTHONPATH="$PWD/build/python" python3 tests/check_mac_receiver.py
-PYTHONPATH="$PWD/build/python" python3 tests/check_mac_receiver.py --pluto-uri usb:1.3.5
+| Input | Result |
+|---|---|
+| Generated IQ, original graph | 165 expected symbols, zero constellation decision errors, worst RMS EVM 3.24% |
+| Generated IQ, full Companion graph | All eight legacy OFDM rates passed. Eleven frames matched byte-for-byte, parsed metadata matched, and one bad FCS was rejected. |
+| Live USB Pluto, full Companion graph | 30,000,000 IQ samples on channel 11, 18 CRC-valid parsed frames |
+
+Actual console summary from 3 December 2026 on GNU Radio 3.10.12 with the
+USB-connected ADALM-Pluto tuned to 2462 MHz at 20 MS/s:
+
+```text
+Pluto channel 11: 30,000,000 samples, 18 CRC-valid parsed frames
+  Subtypes: {'Block ACK': 7, 'RTS': 6, 'CTS': 5}
+  Legacy rates (Mb/s): {24: 9, 12: 5, 6: 4}
 ```
 
-The generated test checks all eight rates, exact frame bytes, decoded addresses,
-sequence numbers, Beacon SSID, ACK and RTS metadata, and bad-FCS rejection.
+The Pluto reported USB overflows during the capture. The totals describe the
+samples received, with possible gaps.
 
-## Block guide
-
-The [OFDM SIGNAL and MAC Decode Guide](doc/OFDM%20SIGNAL%20and%20MAC%20Decode%20Guide.pdf)
-covers the three native stages, their stream tags and PDU metadata, and the
-generated-IQ and Pluto results.
-
-## References
-
-The receiver architecture follows Bloessl, Segata, Sommer and Dressler,
-“An IEEE 802.11a/g/p OFDM Receiver for GNU Radio,” SRIF 2013. The
-[companion GNU Radio implementation](https://github.com/bastibl/gr-ieee802-11/tree/maint-3.10)
-provides the reference training and pilot values and the upstream GNU Radio
-blocks used by the native decoder. See [COPYING](COPYING) and the source headers. The [doc](doc) directory
-contains the course notes and block guides.
+The [course guides](doc/) cover synchronization and equalization. The native
+blocks build on [gr-ieee802-11](https://github.com/bastibl/gr-ieee802-11).
+See [COPYING](COPYING) and the source headers.

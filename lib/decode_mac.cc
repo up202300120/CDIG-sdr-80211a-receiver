@@ -143,7 +143,7 @@ public:
         }
 
         mylog("encoding: {} - length: {} - symbols: {}",
-              d_ofdm.encoding,
+              static_cast<int>(d_ofdm.encoding),
               d_frame.psdu_size,
               d_frame.n_sym);
 

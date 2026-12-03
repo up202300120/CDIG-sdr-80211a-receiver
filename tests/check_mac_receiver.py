@@ -6,7 +6,9 @@ import math
 import os
 from pathlib import Path
 import struct
+import subprocess
 import sys
+import tempfile
 import zlib
 
 from gnuradio import blocks
@@ -16,10 +18,8 @@ import pmt
 from check_receiver import DATA, PILOTS, channel, monitor, new_receiver
 from check_receiver import signal_tones, waveform
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from receive_frames import RATES_MBPS, attach_decoder, generated_receiver
-
-
+RATES_MBPS = (6, 9, 12, 18, 24, 36, 48, 54)
+ROOT = Path(__file__).resolve().parents[1]
 RATE_WORDS = (13, 15, 5, 7, 9, 11, 1, 3)
 DATA_BITS = (24, 36, 48, 72, 96, 144, 192, 216)
 ADDRESS_1 = bytes.fromhex("02 00 00 00 00 01")
@@ -112,7 +112,8 @@ def collect(receiver, samples=None):
     if samples is not None:
         monitor(receiver, samples)
     sink = blocks.message_debug()
-    receiver.msg_connect(attach_decoder(receiver), "out", sink, "store")
+    receiver.msg_disconnect(receiver.parse_mac, "out", receiver.decoded_frames, "print")
+    receiver.msg_connect(receiver.parse_mac, "out", sink, "store")
     receiver.run()
     return [sink.get_message(i) for i in range(sink.num_messages())]
 
@@ -177,11 +178,16 @@ def main():
     from PyQt5 import Qt
 
     app = Qt.QApplication([])
-    with generated_receiver() as generated:
+    with tempfile.TemporaryDirectory(prefix="cdig-full-") as build:
+        subprocess.run(["grcc", "-o", build, str(ROOT / "src/CDIG_full.grc")],
+                       check=True)
+        sys.path.insert(0, build)
+        from CDIG_full import CDIG_full
+
         if args.pluto_uri:
-            hardware(generated.CDIG, args.pluto_uri, args.channels, args.samples)
+            hardware(CDIG_full, args.pluto_uri, args.channels, args.samples)
         else:
-            synthetic(generated.CDIG)
+            synthetic(CDIG_full)
     app.quit()
 
 

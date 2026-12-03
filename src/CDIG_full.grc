@@ -11,7 +11,7 @@ options:
     gen_linking: dynamic
     generate_options: qt_gui
     hier_block_src_path: '.:'
-    id: CDIG
+    id: CDIG_full
     max_nouts: '0'
     output_language: python
     placement: (0,0)
@@ -22,7 +22,7 @@ options:
     run_options: run
     sizing_mode: fixed
     thread_safe_setters: ''
-    title: 802.11 OFDM Receiver
+    title: 802.11 OFDM Receiver with MAC decoding
     window_size: (1000,1000)
   states:
     bus_sink: false
@@ -663,7 +663,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [550, 455]
+    coordinate: [305, 455]
     rotation: 180
     state: enabled
 - name: fir_filter_xxx_0
@@ -810,6 +810,45 @@ blocks:
     coordinate: [1100, 610]
     rotation: 0
     state: enabled
+- name: decode_signal
+  id: ieee802_11_frame_equalizer
+  parameters:
+    algo: ieee802_11.LS
+    freq: frequency
+    bw: samp_rate
+    log: 'False'
+    debug: 'False'
+  states:
+    coordinate: [520, 785]
+    rotation: 0
+    state: enabled
+- name: decode_mac
+  id: ieee802_11_decode_mac
+  parameters:
+    log: 'False'
+    debug: 'False'
+  states:
+    coordinate: [840, 800]
+    rotation: 0
+    state: enabled
+- name: parse_mac
+  id: ieee802_11_parse_mac
+  parameters:
+    log: 'False'
+    debug: 'False'
+  states:
+    coordinate: [1096, 800]
+    rotation: 0
+    state: enabled
+- name: decoded_frames
+  id: blocks_message_debug
+  parameters:
+    en_uvec: 'False'
+    log_level: info
+  states:
+    coordinate: [1330, 800]
+    rotation: 0
+    state: enabled
 connections:
 - [iio_pluto_source_0, '0', blocks_delay_0, '0']
 - [iio_pluto_source_0, '0', blocks_multiply_xx_0, '0']
@@ -833,6 +872,10 @@ connections:
 - [fft_vxx_0, '0', epy_block_2, '0']
 - [epy_block_2, '0', equalized_to_stream, '0']
 - [equalized_to_stream, '0', constellation, '0']
+- [fft_vxx_0, '0', decode_signal, '0']
+- [decode_signal, '0', decode_mac, '0']
+- [decode_mac, out, parse_mac, in]
+- [parse_mac, out, decoded_frames, print]
 metadata:
   file_format: 1
   grc_version: 3.10.12.0

@@ -11,4 +11,3 @@ This is the GNU Radio IEEE802_11 module. Place your Python package
 description here (python/__init__.py).
 '''
 from .ieee802_11_python import *
-from .utils import *

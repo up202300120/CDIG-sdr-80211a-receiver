@@ -11,17 +11,9 @@
 ########################################################################
 install(FILES
     api.h
-    chunks_to_symbols.h
     constellations.h
     decode_mac.h
-    ether_encap.h
-    extract_csi.h
     frame_equalizer.h
-    mac.h
-    mapper.h
     parse_mac.h
-    signal_field.h
-    sync_long.h
-    sync_short.h
-    append_crc32.h DESTINATION include/ieee802_11
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ieee802_11
 )

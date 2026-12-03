@@ -6,16 +6,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
+set(CDIG_GRC_INSTALL_DIR "${CMAKE_INSTALL_DATADIR}/gnuradio/grc/blocks"
+    CACHE STRING "GNU Radio Companion block definition directory")
 install(FILES
-    ieee802_11_chunks_to_symbols.block.yml
-    ieee802_11_decode_mac.block.yml
-    ieee802_11_ether_encap.block.yml
-    ieee802_11_extract_csi.block.yml
     ieee802_11_frame_equalizer.block.yml
-    ieee802_11_mac.block.yml
-    ieee802_11_mapper.block.yml
+    ieee802_11_decode_mac.block.yml
     ieee802_11_parse_mac.block.yml
-    ieee802_11_sync_long.block.yml
-    ieee802_11_sync_short.block.yml
-    ieee802_11_append_crc32.block.yml DESTINATION share/gnuradio/grc/blocks
-)
+    DESTINATION "${CDIG_GRC_INSTALL_DIR}")

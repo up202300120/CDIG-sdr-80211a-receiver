@@ -19,9 +19,15 @@
 
 #include <gnuradio/config.h>
 #include <ieee802_11/api.h>
-#include <ieee802_11/mapper.h>
 #include <cinttypes>
 #include <iostream>
+
+namespace gr::ieee802_11 {
+enum Encoding {
+    BPSK_1_2, BPSK_3_4, QPSK_1_2, QPSK_3_4,
+    QAM16_1_2, QAM16_3_4, QAM64_2_3, QAM64_3_4,
+};
+} // namespace gr::ieee802_11
 
 using gr::ieee802_11::Encoding;
 
@@ -92,38 +98,5 @@ public:
 
     void print();
 };
-
-/**
- * Given a payload, generates a MAC data frame (i.e., a PSDU) to be given
- * to the physical layer for encoding.
- *
- * \param msdu the payload for the MAC frame
- * \param msdu_size the size of the msdu in bytes
- * \param psdu pointer to a byte array where to store the MAC frame. Memory
- * will be alloced by the function
- * \param psdu_size pointer to an integer where the size of the psdu in bytes
- * will be stored
- * \param seq sequence number of the frame
- */
-void generate_mac_data_frame(
-    const char* msdu, int msdu_size, char** psdu, int* psdu_size, char seq);
-
-void scramble(const char* input, char* out, frame_param& frame, char initial_state);
-
-void reset_tail_bits(char* scrambled_data, frame_param& frame);
-
-void convolutional_encoding(const char* input, char* out, frame_param& frame);
-
-void puncturing(const char* input, char* out, frame_param& frame, ofdm_param& ofdm);
-
-void interleave(const char* input,
-                char* out,
-                frame_param& frame,
-                ofdm_param& ofdm,
-                bool reverse = false);
-
-void split_symbols(const char* input, char* out, frame_param& frame, ofdm_param& ofdm);
-
-void generate_bits(const char* psdu, char* data_bits, frame_param& frame);
 
 #endif /* INCLUDED_IEEE802_11_UTILS_H */

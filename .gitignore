@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
 /build/
+
+/src/CDIG.py
+/src/CDIG_epy_block_*.py
+/src/CDIG_full.py
+/src/CDIG_full_epy_block_*.py

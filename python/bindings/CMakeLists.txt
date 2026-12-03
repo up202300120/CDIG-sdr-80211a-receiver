@@ -5,20 +5,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-list(APPEND ieee802_11_python_files
-    chunks_to_symbols_python.cc
+set(ieee802_11_python_files
     constellations_python.cc
     decode_mac_python.cc
-    ether_encap_python.cc
-    extract_csi_python.cc
     frame_equalizer_python.cc
-    mac_python.cc
-    mapper_python.cc
     parse_mac_python.cc
-    signal_field_python.cc
-    sync_long_python.cc
-    sync_short_python.cc
-    append_crc32_python.cc python_bindings.cc)
+    python_bindings.cc)
 
 file(GLOB templates CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/docstrings/*_pydoc_template.h")
 foreach(template IN LISTS templates)
