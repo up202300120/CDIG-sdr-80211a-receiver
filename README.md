@@ -40,10 +40,30 @@ NumPy, PMT and PyQt5.
    bin. It uses the four pilots to correct common phase and a phase slope
    across the subcarriers before returning the 48 data bins.
 
-The production flowgraph ends at the equalizer. Its output can include extra
-vectors after a packet ends because the receive chain does not use a decoded
-SIGNAL length. The test script checks SIGNAL headers separately. The Pluto
-reported overflows during live captures, so those captures may contain gaps.
+The baseline GRC graph ends at the constellation. The optional native decoder
+uses the same FFT output and leaves the existing constellation branch intact.
+
+## Run SIGNAL and MAC decoding
+
+Build with CMake, a C++17 compiler, pkg-config, GNU Radio 3.10 development
+libraries, Boost headers, spdlog, Python with NumPy, and pybind11 compatible
+with your GNU Radio build.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+PYTHONPATH="$PWD/build/python" python3 src/receive_frames.py --frequency 2462000000
+```
+
+The launcher compiles and opens the original GRC graph. It connects the shifted
+FFT output to the native Frame Equalizer, which decodes SIGNAL and sends the
+DATA decisions and frame metadata to Decode MAC. Decode MAC emits CRC-valid
+frames as PDUs. Parse MAC adds the MAC header fields and the launcher prints each
+frame's subtype, length and legacy PHY rate. The parsed PDUs are available on
+Parse MAC's `out` message port.
+
+The decoder handles the eight legacy 20 MHz OFDM rates from 6 to 54 Mb/s. Pluto
+USB overflows can introduce capture gaps and incomplete frames.
 
 ## Reproduce the tests
 
@@ -59,10 +79,21 @@ receives ambient traffic and checks the first equalized symbol against the
 legacy SIGNAL rate, reserved bit, parity, tail and BPSK constellation. Use
 your Pluto's current URI if it differs from the example.
 
+The full IQ-to-MAC path also has a generated-signal test and a live Pluto test:
+
+```sh
+PYTHONPATH="$PWD/build/python" python3 tests/check_mac_receiver.py
+PYTHONPATH="$PWD/build/python" python3 tests/check_mac_receiver.py --pluto-uri usb:1.3.5
+```
+
+The generated test checks all eight rates, exact frame bytes, decoded addresses,
+sequence numbers, Beacon SSID, ACK and RTS metadata, and bad-FCS rejection.
+
 ## References
 
 The receiver architecture follows Bloessl, Segata, Sommer and Dressler,
 “An IEEE 802.11a/g/p OFDM Receiver for GNU Radio,” SRIF 2013. The
 [companion GNU Radio implementation](https://github.com/bastibl/gr-ieee802-11/tree/maint-3.10)
-provides the reference training and pilot values. The [doc](doc) directory
+provides the reference training and pilot values and the upstream GNU Radio
+blocks used by the native decoder. See [COPYING](COPYING) and the source headers. The [doc](doc) directory
 contains the course notes and block guides.
