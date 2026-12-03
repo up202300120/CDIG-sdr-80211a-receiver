@@ -89,6 +89,12 @@ PYTHONPATH="$PWD/build/python" python3 tests/check_mac_receiver.py --pluto-uri u
 The generated test checks all eight rates, exact frame bytes, decoded addresses,
 sequence numbers, Beacon SSID, ACK and RTS metadata, and bad-FCS rejection.
 
+## Block guide
+
+The [OFDM SIGNAL and MAC Decode Guide](doc/OFDM%20SIGNAL%20and%20MAC%20Decode%20Guide.pdf)
+covers the three native stages, their stream tags and PDU metadata, and the
+generated-IQ and Pluto results.
+
 ## References
 
 The receiver architecture follows Bloessl, Segata, Sommer and Dressler,
