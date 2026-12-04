@@ -4,7 +4,6 @@ import argparse
 from collections import Counter
 import math
 import os
-from pathlib import Path
 import struct
 import subprocess
 import sys
@@ -15,11 +14,10 @@ from gnuradio import blocks
 import numpy as np
 import pmt
 
-from check_receiver import DATA, PILOTS, channel, monitor, new_receiver
+from check_receiver import DATA, FLOWGRAPH, PILOTS, channel, limit_hardware_samples, new_receiver
 from check_receiver import signal_tones, waveform
 
 RATES_MBPS = (6, 9, 12, 18, 24, 36, 48, 54)
-ROOT = Path(__file__).resolve().parents[1]
 RATE_WORDS = (13, 15, 5, 7, 9, 11, 1, 3)
 DATA_BITS = (24, 36, 48, 72, 96, 144, 192, 216)
 ADDRESS_1 = bytes.fromhex("02 00 00 00 00 01")
@@ -110,9 +108,10 @@ def metadata_field(metadata, key):
 
 def collect(receiver, samples=None):
     if samples is not None:
-        monitor(receiver, samples)
+        limit_hardware_samples(receiver, samples)
     sink = blocks.message_debug()
     receiver.msg_disconnect(receiver.parse_mac, "out", receiver.decoded_frames, "print")
+    receiver.msg_disconnect(receiver.frame_loss, "stats", receiver.frame_loss_stats, "print")
     receiver.msg_connect(receiver.parse_mac, "out", sink, "store")
     receiver.run()
     return [sink.get_message(i) for i in range(sink.num_messages())]
@@ -179,8 +178,7 @@ def main():
 
     app = Qt.QApplication([])
     with tempfile.TemporaryDirectory(prefix="cdig-full-") as build:
-        subprocess.run(["grcc", "-o", build, str(ROOT / "src/CDIG_full.grc")],
-                       check=True)
+        subprocess.run(["grcc", "-o", build, str(FLOWGRAPH)], check=True)
         sys.path.insert(0, build)
         from CDIG_full import CDIG_full
 

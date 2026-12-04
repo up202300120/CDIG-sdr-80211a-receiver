@@ -12,4 +12,7 @@ install(FILES
     ieee802_11_frame_equalizer.block.yml
     ieee802_11_decode_mac.block.yml
     ieee802_11_parse_mac.block.yml
+    ieee802_11_receiver_source.block.yml
+    ieee802_11_known_frame_loss.block.yml
+    ieee802_11_pcap_fifo.block.yml
     DESTINATION "${CDIG_GRC_INSTALL_DIR}")

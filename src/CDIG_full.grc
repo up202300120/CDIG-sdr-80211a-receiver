@@ -150,6 +150,7 @@ blocks:
       import numpy as np
       import pmt
       from gnuradio import gr
+      from ieee802_11.receiver_support import validated_threshold
 
 
       class blk(gr.basic_block):
@@ -168,6 +169,14 @@ blocks:
               self.tag_key = pmt.intern("wifi_start")
               self.set_tag_propagation_policy(gr.TPP_DONT)
 
+          @property
+          def threshold(self):
+              return self._threshold
+
+          @threshold.setter
+          def threshold(self, value):
+              self._threshold = validated_threshold(value)
+
           def forecast(self, noutput_items, ninputs):
               return [1] * ninputs
 
@@ -180,10 +189,10 @@ blocks:
               if nread < frame_end:
                   count = min(count, len(out), frame_end - nread)
 
-              high = np.concatenate((
-                  self.previous_high,
-                  np.isfinite(metric[:count]) & (metric[:count] > self.threshold),
-              ))
+              values = metric[:count]
+              # The normalized metric can round just above one.
+              above_threshold = np.isfinite(values) & (np.minimum(values, 1.0) > self.threshold)
+              high = np.concatenate((self.previous_high, above_threshold))
               width = self.plateau_length
               # Find the first sample completing a new run across work-call boundaries.
               starts = ~high[:count]
@@ -228,7 +237,7 @@ blocks:
     maxoutbuf: '0'
     minoutbuf: '0'
     plateau_length: '3'
-    threshold: '0.8'
+    threshold: threshold
   states:
     bus_sink: false
     bus_source: false
@@ -676,7 +685,7 @@ blocks:
     maxoutbuf: '0'
     minoutbuf: '0'
     samp_delay: '0'
-    taps: '[1.0 / 48] * 48'
+    taps: receiver_support.correlation_taps(correlation_window)
     type: ccc
   states:
     bus_sink: false
@@ -695,7 +704,7 @@ blocks:
     maxoutbuf: '0'
     minoutbuf: '0'
     samp_delay: '0'
-    taps: '[1.0 / 48] * 48'
+    taps: receiver_support.correlation_taps(correlation_window)
     type: fff
   states:
     bus_sink: false
@@ -705,33 +714,17 @@ blocks:
     rotation: 0
     state: enabled
 - name: iio_pluto_source_0
-  id: iio_pluto_source
+  id: ieee802_11_receiver_source
   parameters:
-    affinity: ''
-    alias: ''
-    bandwidth: '20000000'
-    bbdc: 'True'
-    buffer_size: '262144'
-    comment: ''
-    filter: ''
-    filter_source: '''Auto'''
-    fpass: '0'
+    mode: source_mode
+    iq_file: iq_file
+    seed: seed
+    synthetic_frames: synthetic_frames
     frequency: frequency
-    fstop: '0'
-    gain1: '''slow_attack'''
-    len_tag_key: ''
-    manual_gain1: '64'
-    maxoutbuf: '0'
-    minoutbuf: '0'
-    quadrature: 'True'
-    rfdc: 'True'
-    samplerate: samp_rate
-    type: fc32
     uri: pluto_uri
+    samp_rate: samp_rate
+    manual_gain: manual_gain
   states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
     coordinate: [45, 114]
     rotation: 0
     state: enabled
@@ -753,6 +746,86 @@ blocks:
     value: ''
   states:
     coordinate: [560, 12]
+    rotation: 0
+    state: enabled
+- name: threshold
+  id: parameter
+  parameters:
+    label: STF detection threshold
+    type: eng_float
+    value: '0.8'
+  states:
+    coordinate: [780, 12]
+    rotation: 0
+    state: enabled
+- name: correlation_window
+  id: parameter
+  parameters:
+    label: STF correlation window (samples)
+    type: intx
+    value: '48'
+  states:
+    coordinate: [1016, 12]
+    rotation: 0
+    state: enabled
+- name: manual_gain
+  id: parameter
+  parameters:
+    label: Pluto manual RX gain (dB)
+    type: eng_float
+    value: '64'
+  states:
+    coordinate: [1340, 12]
+    rotation: 0
+    state: enabled
+- name: source_mode
+  id: parameter
+  parameters:
+    label: Input source (pluto, file, synthetic)
+    type: str
+    value: 'pluto'
+  states:
+    coordinate: [8, 1020]
+    rotation: 0
+    state: enabled
+- name: iq_file
+  id: parameter
+  parameters:
+    label: Recorded cf32 IQ path
+    type: str
+    value: ''
+  states:
+    coordinate: [330, 1020]
+    rotation: 0
+    state: enabled
+- name: seed
+  id: parameter
+  parameters:
+    label: Synthetic source seed
+    type: intx
+    value: '0'
+  states:
+    coordinate: [568, 1020]
+    rotation: 0
+    state: enabled
+- name: synthetic_frames
+  id: parameter
+  parameters:
+    label: Synthetic frame count
+    type: intx
+    value: '32'
+  states:
+    coordinate: [792, 1020]
+    rotation: 0
+    state: enabled
+- name: pcap_fifo
+  id: parameter
+  parameters:
+    label: Wireshark live capture FIFO
+    type: str
+    value: ''
+  states:
+    coordinate: [1020, 1020]
     rotation: 0
     state: enabled
 - name: stf_power_delayed
@@ -849,6 +922,33 @@ blocks:
     coordinate: [1330, 800]
     rotation: 0
     state: enabled
+- name: frame_loss
+  id: ieee802_11_known_frame_loss
+  parameters:
+    mode: source_mode
+    seed: seed
+    synthetic_frames: synthetic_frames
+  states:
+    coordinate: [700, 903]
+    rotation: 0
+    state: enabled
+- name: frame_loss_stats
+  id: blocks_message_debug
+  parameters:
+    en_uvec: 'False'
+    log_level: info
+  states:
+    coordinate: [985, 910]
+    rotation: 0
+    state: enabled
+- name: wireshark_capture
+  id: ieee802_11_pcap_fifo
+  parameters:
+    fifo: pcap_fifo
+  states:
+    coordinate: [1330, 910]
+    rotation: 0
+    state: enabled
 connections:
 - [iio_pluto_source_0, '0', blocks_delay_0, '0']
 - [iio_pluto_source_0, '0', blocks_multiply_xx_0, '0']
@@ -876,6 +976,9 @@ connections:
 - [decode_signal, '0', decode_mac, '0']
 - [decode_mac, out, parse_mac, in]
 - [parse_mac, out, decoded_frames, print]
+- [parse_mac, out, frame_loss, decoded]
+- [parse_mac, out, wireshark_capture, in]
+- [frame_loss, stats, frame_loss_stats, print]
 metadata:
   file_format: 1
   grc_version: 3.10.12.0

@@ -14,7 +14,7 @@ import numpy as np
 import pmt
 
 
-FLOWGRAPH = Path(__file__).resolve().parents[1] / "src" / "CDIG.grc"
+FLOWGRAPH = Path(__file__).resolve().parents[1] / "src" / "CDIG_full.grc"
 RATE = 20_000_000
 CARRIERS = np.r_[np.arange(-26, 0), np.arange(1, 27)]
 PILOTS = np.array([-21, -7, 7, 21])
@@ -72,18 +72,22 @@ def frame_tags(sink):
     return [tag for tag in sink.tags() if pmt.eq(tag.key, TAG)]
 
 
+def limit_hardware_samples(receiver, samples):
+    source = receiver.iio_pluto_source_0
+    head = blocks.head(gr.sizeof_gr_complex, samples)
+    for port in (receiver.blocks_complex_to_mag_squared_0, receiver.blocks_delay_0,
+                 (receiver.blocks_multiply_xx_0, 0), (receiver.epy_block_0, 0)):
+        receiver.disconnect(source, port)
+        receiver.connect(head, port)
+    receiver.connect(source, head)
+
+
 def monitor(receiver, hardware_samples=None):
     """Attach validation probes to the generated graph without changing its DSP."""
     corrected = blocks.vector_sink_c(48)
     receiver.connect(receiver.epy_block_2, corrected)
     if hardware_samples is not None:
-        source = receiver.iio_pluto_source_0
-        head = blocks.head(gr.sizeof_gr_complex, hardware_samples)
-        for port in (receiver.blocks_complex_to_mag_squared_0, receiver.blocks_delay_0,
-                     (receiver.blocks_multiply_xx_0, 0), (receiver.epy_block_0, 0)):
-            receiver.disconnect(source, port)
-            receiver.connect(head, port)
-        receiver.connect(source, head)
+        limit_hardware_samples(receiver, hardware_samples)
     return corrected
 
 
@@ -259,7 +263,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="cdig-receiver-") as build:
         subprocess.run(["grcc", "-o", build, str(FLOWGRAPH)], check=True)
         sys.path.insert(0, build)
-        receiver_type = importlib.import_module("CDIG").CDIG
+        receiver_type = importlib.import_module("CDIG_full").CDIG_full
         if args.pluto_uri:
             hardware(receiver_type, args.pluto_uri, args.channels, args.samples)
         else:

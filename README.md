@@ -1,20 +1,12 @@
 # CDIG 802.11 OFDM Receiver
 
-A 20 MHz legacy OFDM receiver for GNU Radio Companion and ADALM-Pluto.
-[CDIG_full.grc](src/CDIG_full.grc) runs from IQ through MAC parsing.
-[CDIG.grc](src/CDIG.grc) is the original receiver and constellation display.
+A GNU Radio Companion receiver for 20 MHz legacy 802.11 OFDM. [CDIG_full.grc](src/CDIG_full.grc) accepts ADALM-Pluto IQ, recorded IQ, or seeded synthetic frames and decodes them through the MAC layer.
 
 Digital Communications project by Ayrton da Cruz and Jorge Antunes.
 
-## 1. Build and install
+## Build and install
 
-Use Linux with GNU Radio 3.10, GNU Radio Companion, and the Pluto IIO blocks
-(`gr-iio`). Building the three decoder blocks also requires the GNU Radio
-development headers, a C++17 compiler, CMake, pkg-config, Boost headers,
-spdlog, Python with NumPy and development headers, and pybind11. Use a
-pybind11 version compatible with the one used to build your GNU Radio.
-
-From the repo directory, build and install for your user account:
+Use GNU Radio 3.10 with Companion and `gr-iio`, a C++17 compiler, CMake, pkg-config, Boost headers, spdlog, Python development headers, NumPy, and the pybind11 version used by your GNU Radio package. On the verification host, GNU Radio 3.10.12 used pybind11 3.1.0.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
@@ -26,57 +18,67 @@ cmake --install build
 python3 -c 'from ieee802_11 import frame_equalizer, decode_mac, parse_mac'
 ```
 
-## 2. Run in Companion
+Restart Companion after installing block definitions. If a missing-block warning persists, add the installation directory to `GRC_BLOCKS_PATH` before starting Companion.
 
-1. Plug in the Pluto over USB. Open [CDIG_full.grc](src/CDIG_full.grc) in GNU Radio Companion. Restart Companion first if it was open during installation.
-2. Set **Receive center frequency** to the channel you want. The live test used **2462000000 Hz** (channel 11). Leave the Pluto URI blank for automatic discovery, or run `iio_info -s` and enter the reported USB URI.
-3. Press **F6**. The constellation window shows equalized data tones. The run console shows metadata for CRC-valid frames via Message Debug.
+## Run in Companion
 
-The FFT feeds the original constellation branch and the native receive chain.
-**Frame Equalizer** decodes SIGNAL and selects the DATA modulation. **Decode MAC**
-recovers the bytes and checks the frame checksum. **Parse MAC** adds header
-metadata such as frame subtype and addresses. The
-[block guide](doc/OFDM%20SIGNAL%20and%20MAC%20Decode%20Guide.pdf) explains the
-signal processing and the interfaces between blocks.
+Open [CDIG_full.grc](src/CDIG_full.grc), edit the Parameter blocks, then run with **F6**.
 
-If Companion shows red **Missing Block** boxes, check the import above and
-restart Companion so it rescans the installed block definitions. If it warns
-about a missing `x-terminal-emulator`, set `xterm_executable` to an installed
-terminal such as `/usr/bin/konsole` in the `[grc]` section of your GNU Radio
-user configuration.
+| Source mode | Setup |
+|---|---|
+| `pluto` | Set the center frequency in hertz and manual gain in dB. Leave the Pluto URI blank for automatic discovery or use the URI from `iio_info -s`. |
+| `file` | Set the recording path. Replay consumes interleaved little-endian `float32` I/Q at the receiver's fixed 20 MS/s configuration. |
+| `synthetic` | Set the seed and frame count. The source sends legacy OFDM IQ and provides a frame manifest to the loss monitor. |
 
-## 3. Reproduce the tests
+| Parameter | Default | Effect |
+|---|---:|---|
+| Threshold | 0.8 | Normalized short-training correlation threshold, in $(0,1]$. |
+| Correlation window | 48 samples | Averaging length for the STF correlation and power estimates, from 1 to 128 samples. The FFT uses the 64 useful samples per legacy OFDM symbol. |
+| Manual Pluto gain | 64 dB | RF gain in manual mode, 0 to 73 dB subject to the Pluto limit on the tuned band. |
+
+The constellation displays equalized data tones. The known-frame loss monitor matches decoded identifiers to the synthetic manifest and reports expected, matched, missing, duplicate, and unexpected counts. See the [Wireshark guide](docs/WIRESHARK_TESTING.md) for live capture.
+
+## Verify
 
 ```sh
-python3 tests/check_receiver.py
-python3 tests/check_mac_receiver.py
-python3 tests/check_mac_receiver.py --pluto-uri usb:1.3.5 --channels 11 --samples 30000000
+python3 -B tests/check_receiver.py
+python3 -B tests/check_mac_receiver.py
+python3 -B tests/check_sources.py --recordings tests/Wifi_Project_Baseband_recordings
 ```
 
-Replace the example USB URI with yours. Both tests compile the checked-in
-Companion graphs. The hardware test receives ambient traffic and prints
-aggregate results without saving IQ or frame payloads.
+The teacher recordings are tracked with Git LFS. Run `git lfs pull` after cloning to fetch the IQ files before running the recording tests. Add `--recording Sample3_20MHz_Channel100.bin` to replay a single file. The option can be repeated to select several files. The [course guides](doc/) cover the receiver theory. The native blocks build on [gr-ieee802-11](https://github.com/bastibl/gr-ieee802-11). See [COPYING](COPYING) and the source headers.
 
-## Results
+## Receiver measurements
 
-| Input | Result |
+At 20 MS/s, the short training field repeats every 16 samples. With a correlation window of $W$ samples, Sync Short compares the normalized metric below against the configured threshold. The power terms $P_W[n]=\sum_{k=0}^{W-1}|x[n-k]|^2$ track both sides of the delay.
+
+$$
+M_W[n] = \frac{2\left|\sum_{k=0}^{W-1} x[n-k]\,x^*[n-k-16]\right|}{P_W[n] + P_W[n-16]}.
+$$
+
+Sync Long aligns the FFT using the long training field. Each legacy OFDM symbol has 64 useful samples and a 16-sample cyclic prefix. SIGNAL selects the data rate and frame length. DATA decoding checks the FCS before forwarding the MPDU. In synthetic mode the loss monitor computes $N_{\mathrm{missing}}/N_{\mathrm{expected}}$ from the supplied manifest and the distinct decoded IDs.
+
+| Recording channel | IQ samples consumed | CRC-valid frames | Valid frames by rate (Mb/s) |
+|---:|---:|---:|---|
+| 36 | 200,000,000 | 645 | 6: 332, 12: 17, 24: 296 |
+| 6 | 200,000,000 | 174 | 6: 89, 12: 34, 24: 51 |
+| 100 | 71,204,864 | 402 | 6: 1, 12: 6, 18: 87, 24: 308 |
+| **Total** | **471,204,864** | **1,221** | |
+
+All three recordings were consumed to EOF. The table and chart show one measured run. Repeated replays yielded 642–645 valid frames on channel 36 and 398–402 on channel 100. The recordings have no transmitted-frame manifest for measuring loss.
+
+| Check | Measured result |
 |---|---|
-| Generated IQ, original graph | 165 expected symbols, zero constellation decision errors, worst RMS EVM 3.24% |
-| Generated IQ, full Companion graph | All eight legacy OFDM rates passed. Eleven frames matched byte-for-byte, parsed metadata matched, and one bad FCS was rejected. |
-| Live USB Pluto, full Companion graph | 30,000,000 IQ samples on channel 11, 18 CRC-valid parsed frames |
+| Synchronization and equalization | 165 expected symbols, zero constellation decision errors, 3.236% worst RMS EVM |
+| Native SIGNAL and MAC | 11 exact MPDUs across all eight legacy rates, one deliberately bad FCS rejected |
+| Known-frame loss | 32/32 default matches, identical output on repeated seed, 4/32 missing with four consecutive IQ slots erased |
+| Manual Pluto gain | 0, 32, 64, and 73 dB reached the mock IIO source in manual mode |
+| Live pcap FIFO | TShark 5.0.0 received eight synthetic MPDUs with sequence numbers 0–7 in order |
 
-Actual console summary from 3 December 2026 on GNU Radio 3.10.12 with the
-USB-connected ADALM-Pluto tuned to 2462 MHz at 20 MS/s:
+![CRC-valid frame yield from the recordings and matched-frame counts for both sweeps](docs/results/receiver-results.png)
 
-```text
-Pluto channel 11: 30,000,000 samples, 18 CRC-valid parsed frames
-  Subtypes: {'Block ACK': 7, 'RTS': 6, 'CTS': 5}
-  Legacy rates (Mb/s): {24: 9, 12: 5, 6: 4}
-```
+Dashed lines mark the default parameter settings.
 
-The Pluto reported USB overflows during the capture. The totals describe the
-samples received, with possible gaps.
+On the seeded sweep, the threshold of 0.25 and the one-sample window both reduced decode yield. The default 0.8 threshold and 48-sample window recovered all 32 frames. A threshold of 1.0 rejects all detections because the normalized metric must strictly exceed it. The [measured CSVs](docs/results/) contain the full parameter sweeps.
 
-The [course guides](doc/) cover synchronization and equalization. The native
-blocks build on [gr-ieee802-11](https://github.com/bastibl/gr-ieee802-11).
-See [COPYING](COPYING) and the source headers.
+The 3 December 2026 Pluto capture recorded 18 CRC-valid frames on channel 11 over 30,000,000 received IQ samples, with USB overflows. The new manual-gain path and its over-the-air Wireshark capture still need a connected Pluto. Follow the [live verification procedure](docs/WIRESHARK_TESTING.md).

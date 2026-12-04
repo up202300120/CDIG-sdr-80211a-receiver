@@ -1,0 +1,26 @@
+id: ieee802_11_receiver_source
+label: Receiver IQ Source
+category: '[IEEE802.11]'
+flags: [python, throttle]
+
+parameters:
+- {id: mode, label: Source Mode, dtype: string}
+- {id: iq_file, label: IQ File, dtype: string}
+- {id: seed, label: Seed, dtype: int}
+- {id: synthetic_frames, label: Synthetic Frames, dtype: int}
+- {id: frequency, label: LO Frequency, dtype: int}
+- {id: uri, label: Pluto URI, dtype: string}
+- {id: samp_rate, label: Sample Rate, dtype: int}
+- {id: manual_gain, label: Manual Pluto Gain, dtype: real}
+
+outputs:
+- {domain: stream, dtype: complex}
+
+templates:
+    imports: from ieee802_11 import receiver_support
+    make: receiver_support.ReceiverSource(${mode}, ${iq_file}, ${seed}, ${synthetic_frames}, ${frequency}, ${uri}, ${samp_rate}, ${manual_gain})
+    callbacks:
+    - set_frequency(${frequency})
+    - set_manual_gain(${manual_gain})
+
+file_format: 1

@@ -1,0 +1,4 @@
+recording,frequency_hz,iq_samples,valid_frames,elapsed_s,rate_6_mbps,rate_9_mbps,rate_12_mbps,rate_18_mbps,rate_24_mbps,rate_36_mbps,rate_48_mbps,rate_54_mbps
+Sample1_20MHz_Channel36.bin,5180000000,200000000,645,43.33,332,0,17,0,296,0,0,0
+Sample2_20MHz_Channel6.bin,2437000000,200000000,174,80.75,89,0,34,0,51,0,0,0
+Sample3_20MHz_Channel100.bin,5500000000,71204864,402,22.29,1,0,6,87,308,0,0,0

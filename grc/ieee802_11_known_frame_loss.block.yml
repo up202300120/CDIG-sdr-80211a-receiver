@@ -1,0 +1,21 @@
+id: ieee802_11_known_frame_loss
+label: Known-frame Loss Monitor
+category: '[IEEE802.11]'
+
+parameters:
+- {id: mode, label: Source Mode, dtype: string, default: pluto}
+- {id: seed, label: Seed, dtype: int, default: 0}
+- {id: synthetic_frames, label: Synthetic Frames, dtype: int, default: 32}
+
+inputs:
+- {domain: message, id: expected, optional: true}
+- {domain: message, id: decoded}
+
+outputs:
+- {domain: message, id: stats, optional: true}
+
+templates:
+    imports: from ieee802_11 import receiver_support
+    make: receiver_support.KnownFrameLoss(receiver_support.synthetic_manifest(${mode}, ${seed}, ${synthetic_frames}))
+
+file_format: 1

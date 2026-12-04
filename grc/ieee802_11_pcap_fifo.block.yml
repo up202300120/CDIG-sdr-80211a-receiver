@@ -1,0 +1,15 @@
+id: ieee802_11_pcap_fifo
+label: Wireshark Live Capture
+category: '[IEEE802.11]'
+
+parameters:
+- {id: fifo, label: Capture FIFO, dtype: string}
+
+inputs:
+- {domain: message, id: in}
+
+templates:
+    imports: from ieee802_11 import receiver_support
+    make: receiver_support.PcapFifo(${fifo})
+
+file_format: 1
