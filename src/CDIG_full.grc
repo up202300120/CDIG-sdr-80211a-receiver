@@ -31,6 +31,7 @@ options:
     coordinate: [8, 8]
     rotation: 0
     state: enabled
+
 blocks:
 - name: samp_rate
   id: variable
@@ -117,6 +118,11 @@ blocks:
 - name: blocks_multiply_xx_0
   id: blocks_multiply_conjugate_cc
   parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
     vlen: '1'
   states:
     bus_sink: false
@@ -143,93 +149,210 @@ blocks:
     coordinate: [790, 491]
     rotation: 180
     state: enabled
+- name: constellation
+  id: qtgui_const_sink_x
+  parameters:
+    affinity: ''
+    alias: ''
+    alpha1: '1.0'
+    alpha10: '1.0'
+    alpha2: '1.0'
+    alpha3: '1.0'
+    alpha4: '1.0'
+    alpha5: '1.0'
+    alpha6: '1.0'
+    alpha7: '1.0'
+    alpha8: '1.0'
+    alpha9: '1.0'
+    autoscale: 'False'
+    axislabels: 'True'
+    color1: '"blue"'
+    color10: '"dark blue"'
+    color2: '"red"'
+    color3: '"green"'
+    color4: '"black"'
+    color5: '"cyan"'
+    color6: '"magenta"'
+    color7: '"yellow"'
+    color8: '"dark red"'
+    color9: '"dark green"'
+    comment: ''
+    grid: 'True'
+    gui_hint: ''
+    label1: ''
+    label10: ''
+    label2: ''
+    label3: ''
+    label4: ''
+    label5: ''
+    label6: ''
+    label7: ''
+    label8: ''
+    label9: ''
+    legend: 'True'
+    marker1: '0'
+    marker10: '0'
+    marker2: '0'
+    marker3: '0'
+    marker4: '0'
+    marker5: '0'
+    marker6: '0'
+    marker7: '0'
+    marker8: '0'
+    marker9: '0'
+    name: Equalized data subcarriers
+    nconnections: '1'
+    size: '1024'
+    style1: '0'
+    style10: '0'
+    style2: '0'
+    style3: '0'
+    style4: '0'
+    style5: '0'
+    style6: '0'
+    style7: '0'
+    style8: '0'
+    style9: '0'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_slope: qtgui.TRIG_SLOPE_POS
+    tr_tag: '""'
+    type: complex
+    update_time: '0.10'
+    width1: '1'
+    width10: '1'
+    width2: '1'
+    width3: '1'
+    width4: '1'
+    width5: '1'
+    width6: '1'
+    width7: '1'
+    width8: '1'
+    width9: '1'
+    xmax: '2'
+    xmin: '-2'
+    ymax: '2'
+    ymin: '-2'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1100, 610]
+    rotation: 0
+    state: enabled
+- name: correlation_window
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: STF correlation window (samples)
+    short_id: ''
+    type: intx
+    value: '48'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1016, 12]
+    rotation: 0
+    state: enabled
+- name: decode_mac
+  id: ieee802_11_decode_mac
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    debug: 'False'
+    log: 'False'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [840, 800]
+    rotation: 0
+    state: enabled
+- name: decode_signal
+  id: ieee802_11_decode_signal
+  parameters:
+    affinity: ''
+    alias: ''
+    bw: samp_rate
+    comment: ''
+    freq: frequency
+    maxoutbuf: '0'
+    minoutbuf: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [520, 785]
+    rotation: 0
+    state: enabled
+- name: decoded_frames
+  id: blocks_message_debug
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    en_uvec: 'False'
+    log_level: info
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1330, 800]
+    rotation: 0
+    state: enabled
 - name: epy_block_0
   id: epy_block
   parameters:
-    _source_code: |
-      import numpy as np
-      import pmt
-      from gnuradio import gr
-      from ieee802_11.receiver_support import validated_threshold
-
-
-      class blk(gr.basic_block):
-          def __init__(self, threshold=0.8, plateau_length=3, max_frame_samples=43200):
-              gr.basic_block.__init__(
-                  self, name="OFDM Sync Short",
-                  in_sig=[np.complex64, np.complex64, np.float32],
-                  out_sig=[np.complex64],
-              )
-              self.threshold = threshold
-              self.plateau_length = plateau_length
-              self.max_frame_samples = max_frame_samples
-              self.previous_high = np.zeros(plateau_length, dtype=bool)
-              self.frame_start = -max_frame_samples
-              self.cfo = 0.0
-              self.tag_key = pmt.intern("wifi_start")
-              self.set_tag_propagation_policy(gr.TPP_DONT)
-
-          @property
-          def threshold(self):
-              return self._threshold
-
-          @threshold.setter
-          def threshold(self, value):
-              self._threshold = validated_threshold(value)
-
-          def forecast(self, noutput_items, ninputs):
-              return [1] * ninputs
-
-          def general_work(self, input_items, output_items):
-              iq, autocorrelation, metric = input_items
-              out = output_items[0]
-              nread = self.nitems_read(0)
-              count = min(map(len, input_items))
-              frame_end = self.frame_start + self.max_frame_samples
-              if nread < frame_end:
-                  count = min(count, len(out), frame_end - nread)
-
-              values = metric[:count]
-              # The normalized metric can round just above one.
-              above_threshold = np.isfinite(values) & (np.minimum(values, 1.0) > self.threshold)
-              high = np.concatenate((self.previous_high, above_threshold))
-              width = self.plateau_length
-              # Find the first sample completing a new run across work-call boundaries.
-              starts = ~high[:count]
-              for lag in range(1, width + 1):
-                  starts &= high[lag:lag + count]
-              detections = np.flatnonzero(starts)
-              # Ignore repeated peaks within one preamble, while allowing close frames.
-              detections = detections[nread + detections >= self.frame_start + 256]
-
-              first = 0
-              if detections.size and (detections[0] == 0 or nread >= frame_end):
-                  first = int(detections[0])
-                  self.frame_start = nread + first
-                  # The correlator computes x[n] * conj(x[n-16]).
-                  self.cfo = float(np.angle(autocorrelation[first]) / 16)
-                  count = min(count, first + len(out), first + self.max_frame_samples)
-                  if detections.size > 1:
-                      later = detections[detections >= first + 256]
-                      if later.size:
-                          count = min(count, int(later[0]))
-                  self.add_item_tag(
-                      0, self.nitems_written(0), self.tag_key, pmt.from_double(self.cfo)
-                  )
-              elif detections.size:
-                  count = int(detections[0])
-              elif nread >= frame_end:
-                  self.previous_high = high[count:count + width]
-                  self.consume_each(count)
-                  return 0
-
-              positions = np.arange(nread + first - self.frame_start,
-                                    nread + count - self.frame_start)
-              produced = count - first
-              out[:produced] = iq[first:count] * np.exp(-1j * self.cfo * positions)
-              self.previous_high = high[count:count + width]
-              self.consume_each(count)
-              return produced
+    _source_code: "import numpy as np\nimport pmt\nfrom gnuradio import gr\nfrom ieee802_11.receiver_support\
+      \ import validated_threshold\n\n\nclass blk(gr.basic_block):\n    def __init__(self,\
+      \ threshold=0.8, plateau_length=3, max_frame_samples=43200):\n        gr.basic_block.__init__(\n\
+      \            self, name=\"OFDM Sync Short\",\n            in_sig=[np.complex64,\
+      \ np.complex64, np.float32],\n            out_sig=[np.complex64],\n        )\n\
+      \        self.threshold = threshold\n        self.plateau_length = plateau_length\n\
+      \        self.max_frame_samples = max_frame_samples\n        self.previous_high\
+      \ = np.zeros(plateau_length, dtype=bool)\n        self.frame_start = -max_frame_samples\n\
+      \        self.cfo = 0.0\n        self.tag_key = pmt.intern(\"wifi_start\")\n\
+      \        self.set_tag_propagation_policy(gr.TPP_DONT)\n\n    @property\n   \
+      \ def threshold(self):\n        return self._threshold\n\n    @threshold.setter\n\
+      \    def threshold(self, value):\n        self._threshold = validated_threshold(value)\n\
+      \n    def forecast(self, noutput_items, ninputs):\n        return [1] * ninputs\n\
+      \n    def general_work(self, input_items, output_items):\n        iq, autocorrelation,\
+      \ metric = input_items\n        out = output_items[0]\n        nread = self.nitems_read(0)\n\
+      \        count = min(map(len, input_items))\n        frame_end = self.frame_start\
+      \ + self.max_frame_samples\n        if nread < frame_end:\n            count\
+      \ = min(count, len(out), frame_end - nread)\n\n        values = metric[:count]\n\
+      \        # The normalized metric can round just above one.\n        above_threshold\
+      \ = np.isfinite(values) & (np.minimum(values, 1.0) > self.threshold)\n     \
+      \   high = np.concatenate((self.previous_high, above_threshold))\n        width\
+      \ = self.plateau_length\n        # Find the first sample completing a new run\
+      \ across work-call boundaries.\n        starts = ~high[:count]\n        for\
+      \ lag in range(1, width + 1):\n            starts &= high[lag:lag + count]\n\
+      \        detections = np.flatnonzero(starts)\n        # Ignore repeated peaks\
+      \ within one preamble, while allowing close frames.\n        detections = detections[nread\
+      \ + detections >= self.frame_start + 256]\n\n        first = 0\n        if detections.size\
+      \ and (detections[0] == 0 or nread >= frame_end):\n            first = int(detections[0])\n\
+      \            self.frame_start = nread + first\n            # The correlator\
+      \ computes x[n] * conj(x[n-16]).\n            self.cfo = float(np.angle(autocorrelation[first])\
+      \ / 16)\n            count = min(count, first + len(out), first + self.max_frame_samples)\n\
+      \            if detections.size > 1:\n                later = detections[detections\
+      \ >= first + 256]\n                if later.size:\n                    count\
+      \ = min(count, int(later[0]))\n            self.add_item_tag(\n            \
+      \    0, self.nitems_written(0), self.tag_key, pmt.from_double(self.cfo)\n  \
+      \          )\n        elif detections.size:\n            count = int(detections[0])\n\
+      \        elif nread >= frame_end:\n            self.previous_high = high[count:count\
+      \ + width]\n            self.consume_each(count)\n            return 0\n\n \
+      \       positions = np.arange(nread + first - self.frame_start,\n          \
+      \                    nread + count - self.frame_start)\n        produced = count\
+      \ - first\n        out[:produced] = iq[first:count] * np.exp(-1j * self.cfo\
+      \ * positions)\n        self.previous_high = high[count:count + width]\n   \
+      \     self.consume_each(count)\n        return produced\n"
     affinity: ''
     alias: ''
     comment: ''
@@ -239,6 +362,10 @@ blocks:
     plateau_length: '3'
     threshold: threshold
   states:
+    _io_cache: ('OFDM Sync Short', 'blk', [('threshold', '0.8'), ('plateau_length',
+      '3'), ('max_frame_samples', '43200')], [('0', 'complex', 1), ('1', 'complex',
+      1), ('2', 'float', 1)], [('0', 'complex', 1)], '', ['max_frame_samples', 'plateau_length',
+      'threshold'])
     bus_sink: false
     bus_source: false
     bus_structure: null
@@ -248,130 +375,74 @@ blocks:
 - name: epy_block_1
   id: epy_block
   parameters:
-    _source_code: |
-      import numpy as np
-      import pmt
-      from gnuradio import gr
-
-
-      class blk(gr.basic_block):
-          LTF_FREQ = np.array([
-              0, 0, 0, 0, 0, 0,
-              1, 1, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1, 1, -1, -1, 1, 1,
-              -1, 1, -1, 1, 1, 1, 1,
-              0,
-              1, -1, -1, 1, 1, -1, 1, -1, 1, -1, -1, -1, -1, -1, 1, 1, -1,
-              -1, 1, -1, 1, -1, 1, 1, 1, 1,
-              0, 0, 0, 0, 0,
-          ], dtype=np.complex64)
-          LTF = np.fft.ifft(np.fft.ifftshift(LTF_FREQ)).astype(np.complex64)
-          SEARCH_SAMPLES = 320
-
-          def __init__(self):
-              gr.basic_block.__init__(
-                  self, name="OFDM Sync Long",
-                  in_sig=[np.complex64], out_sig=[np.complex64],
-              )
-              self.set_output_multiple(64)
-              self.set_tag_propagation_policy(gr.TPP_DONT)
-              self.tag_key = pmt.intern("wifi_start")
-              self.frame_tag = -1
-              self.state = "WAIT"
-              self.required = 1
-
-          def forecast(self, noutput_items, ninputs):
-              return [self.required]
-
-          def _find_ltf(self, samples):
-              correlation = np.correlate(samples, self.LTF, mode="valid")
-              power = np.convolve(np.abs(samples)**2, np.ones(64), mode="valid")
-              scale = np.sqrt(power * np.vdot(self.LTF, self.LTF).real)
-              score = np.divide(np.abs(correlation), scale, out=np.zeros_like(scale),
-                                where=scale > 0)
-              pair_score = np.minimum(score[:-64], score[64:])
-              start = int(np.argmax(pair_score))
-              if pair_score[start] < 0.45:
-                  return None
-              fine_cfo = float(np.angle(correlation[start + 64] *
-                                        correlation[start].conjugate()) / 64)
-              return start, fine_cfo
-
-          def general_work(self, input_items, output_items):
-              samples = input_items[0]
-              out = output_items[0]
-              nread = self.nitems_read(0)
-              limit = len(samples)
-              new_frame_ahead = False
-              for tag in sorted(self.get_tags_in_range(0, nread, nread + limit, self.tag_key),
-                                key=lambda tag: tag.offset):
-                  if tag.offset > nread:
-                      limit = tag.offset - nread
-                      new_frame_ahead = True
-                      break
-                  if tag.offset != self.frame_tag:
-                      self.frame_tag = tag.offset
-                      self.coarse_cfo = pmt.to_double(tag.value)
-                      self.state = "SEARCH"
-
-              self.required = 1
-              if self.state == "SEARCH":
-                  if limit < self.SEARCH_SAMPLES and not new_frame_ahead:
-                      self.required = self.SEARCH_SAMPLES
-                      return 0
-                  found = self._find_ltf(samples[:min(limit, self.SEARCH_SAMPLES)]) if limit >= 128 else None
-                  if found is None:
-                      self.state = "WAIT"
-                  else:
-                      start, self.fine_cfo = found
-                      self.ltf_start = nread + start
-                      self.state = "LTF"
-                      if start:
-                          self.consume_each(start)
-                          return 0
-
-              if self.state == "WAIT":
-                  self.consume_each(limit)
-                  return 0
-
-              if self.state == "LTF":
-                  nltf = (nread - self.ltf_start) // 64
-                  count = min(limit // 64, len(out) // 64, 2 - nltf)
-                  if not count:
-                      if new_frame_ahead:
-                          self.consume_each(limit)
-                      else:
-                          self.required = 64
-                      return 0
-                  if nltf == 0:
-                      self.add_item_tag(0, self.nitems_written(0), self.tag_key,
-                                        pmt.from_double(self.coarse_cfo + self.fine_cfo))
-                  produced = consumed = 64 * count
-                  positions = nread - self.ltf_start + np.arange(consumed)
-                  out[:produced] = samples[:consumed] * np.exp(-1j * self.fine_cfo * positions)
-                  if nltf + count == 2:
-                      self.state = "COPY"
-              else:
-                  count = min(limit // 80, len(out) // 64)
-                  if not count:
-                      if new_frame_ahead:
-                          self.consume_each(limit)
-                      else:
-                          self.required = 80
-                      return 0
-                  consumed, produced = 80 * count, 64 * count
-                  positions = (nread - self.ltf_start + 80 * np.arange(count)[:, None]
-                               + np.arange(16, 80))
-                  useful = samples[:consumed].reshape(-1, 80)[:, 16:]
-                  out[:produced] = (useful * np.exp(-1j * self.fine_cfo * positions)).ravel()
-
-              self.consume_each(consumed)
-              return produced
+    _source_code: "import numpy as np\nimport pmt\nfrom gnuradio import gr\n\n\nclass\
+      \ blk(gr.basic_block):\n    LTF_FREQ = np.array([\n        0, 0, 0, 0, 0, 0,\n\
+      \        1, 1, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1, 1, -1, -1, 1, 1,\n  \
+      \      -1, 1, -1, 1, 1, 1, 1,\n        0,\n        1, -1, -1, 1, 1, -1, 1, -1,\
+      \ 1, -1, -1, -1, -1, -1, 1, 1, -1,\n        -1, 1, -1, 1, -1, 1, 1, 1, 1,\n\
+      \        0, 0, 0, 0, 0,\n    ], dtype=np.complex64)\n    LTF = np.fft.ifft(np.fft.ifftshift(LTF_FREQ)).astype(np.complex64)\n\
+      \    SEARCH_SAMPLES = 320\n\n    def __init__(self):\n        gr.basic_block.__init__(\n\
+      \            self, name=\"OFDM Sync Long\",\n            in_sig=[np.complex64],\
+      \ out_sig=[np.complex64],\n        )\n        self.set_output_multiple(64)\n\
+      \        self.set_tag_propagation_policy(gr.TPP_DONT)\n        self.tag_key\
+      \ = pmt.intern(\"wifi_start\")\n        self.frame_tag = -1\n        self.state\
+      \ = \"WAIT\"\n        self.required = 1\n\n    def forecast(self, noutput_items,\
+      \ ninputs):\n        return [self.required]\n\n    def _find_ltf(self, samples):\n\
+      \        correlation = np.correlate(samples, self.LTF, mode=\"valid\")\n   \
+      \     power = np.convolve(np.abs(samples)**2, np.ones(64), mode=\"valid\")\n\
+      \        scale = np.sqrt(power * np.vdot(self.LTF, self.LTF).real)\n       \
+      \ score = np.divide(np.abs(correlation), scale, out=np.zeros_like(scale),\n\
+      \                          where=scale > 0)\n        pair_score = np.minimum(score[:-64],\
+      \ score[64:])\n        start = int(np.argmax(pair_score))\n        if pair_score[start]\
+      \ < 0.45:\n            return None\n        fine_cfo = float(np.angle(correlation[start\
+      \ + 64] *\n                                  correlation[start].conjugate())\
+      \ / 64)\n        return start, fine_cfo\n\n    def general_work(self, input_items,\
+      \ output_items):\n        samples = input_items[0]\n        out = output_items[0]\n\
+      \        nread = self.nitems_read(0)\n        limit = len(samples)\n       \
+      \ new_frame_ahead = False\n        for tag in sorted(self.get_tags_in_range(0,\
+      \ nread, nread + limit, self.tag_key),\n                          key=lambda\
+      \ tag: tag.offset):\n            if tag.offset > nread:\n                limit\
+      \ = tag.offset - nread\n                new_frame_ahead = True\n           \
+      \     break\n            if tag.offset != self.frame_tag:\n                self.frame_tag\
+      \ = tag.offset\n                self.coarse_cfo = pmt.to_double(tag.value)\n\
+      \                self.state = \"SEARCH\"\n\n        self.required = 1\n    \
+      \    if self.state == \"SEARCH\":\n            if limit < self.SEARCH_SAMPLES\
+      \ and not new_frame_ahead:\n                self.required = self.SEARCH_SAMPLES\n\
+      \                return 0\n            found = self._find_ltf(samples[:min(limit,\
+      \ self.SEARCH_SAMPLES)]) if limit >= 128 else None\n            if found is\
+      \ None:\n                self.state = \"WAIT\"\n            else:\n        \
+      \        start, self.fine_cfo = found\n                self.ltf_start = nread\
+      \ + start\n                self.state = \"LTF\"\n                if start:\n\
+      \                    self.consume_each(start)\n                    return 0\n\
+      \n        if self.state == \"WAIT\":\n            self.consume_each(limit)\n\
+      \            return 0\n\n        if self.state == \"LTF\":\n            nltf\
+      \ = (nread - self.ltf_start) // 64\n            count = min(limit // 64, len(out)\
+      \ // 64, 2 - nltf)\n            if not count:\n                if new_frame_ahead:\n\
+      \                    self.consume_each(limit)\n                else:\n     \
+      \               self.required = 64\n                return 0\n            if\
+      \ nltf == 0:\n                self.add_item_tag(0, self.nitems_written(0), self.tag_key,\n\
+      \                                  pmt.from_double(self.coarse_cfo + self.fine_cfo))\n\
+      \            produced = consumed = 64 * count\n            positions = nread\
+      \ - self.ltf_start + np.arange(consumed)\n            out[:produced] = samples[:consumed]\
+      \ * np.exp(-1j * self.fine_cfo * positions)\n            if nltf + count ==\
+      \ 2:\n                self.state = \"COPY\"\n        else:\n            count\
+      \ = min(limit // 80, len(out) // 64)\n            if not count:\n          \
+      \      if new_frame_ahead:\n                    self.consume_each(limit)\n \
+      \               else:\n                    self.required = 80\n            \
+      \    return 0\n            consumed, produced = 80 * count, 64 * count\n   \
+      \         positions = (nread - self.ltf_start + 80 * np.arange(count)[:, None]\n\
+      \                         + np.arange(16, 80))\n            useful = samples[:consumed].reshape(-1,\
+      \ 80)[:, 16:]\n            out[:produced] = (useful * np.exp(-1j * self.fine_cfo\
+      \ * positions)).ravel()\n\n        self.consume_each(consumed)\n        return\
+      \ produced\n"
     affinity: ''
     alias: ''
     comment: ''
     maxoutbuf: '0'
     minoutbuf: '0'
   states:
+    _io_cache: ('OFDM Sync Long', 'blk', [], [('0', 'complex', 1)], [('0', 'complex',
+      1)], '', [])
     bus_sink: false
     bus_source: false
     bus_structure: null
@@ -381,277 +452,160 @@ blocks:
 - name: epy_block_2
   id: epy_block
   parameters:
-    _source_code: |
-      #!/usr/bin/env python3
-      # -*- coding: utf-8 -*-
-      """OFDM Equalize Symbols for an IEEE 802.11a/g/p receiver.
-
-      GNU Radio Embedded Python Block (gr.basic_block).
-
-      Receive chain position
-      ----------------------
-          OFDM Sync Long
-              -> Stream to Vector (64)
-              -> FFT (size=64, forward=True, shift=True)
-              -> OFDM Equalize Symbols          (this block)
-              -> OFDM Decode Signal
-
-      Input
-      -----
-      One complex64 vector of length 64 per OFDM symbol, in FFT-shift order:
-      bin 0 = subcarrier -32, bin 32 = DC (subcarrier 0), bin 63 = subcarrier +31.
-
-      Output
-      ------
-      One complex64 vector of length 48 per equalized symbol: the data
-      subcarriers -26..-1 and +1..+26 in ascending order, with the four pilots,
-      DC and the guard bands removed.  This is the ordering expected by the
-      802.11 deinterleaver.
-
-      Tags
-      ----
-      A ``wifi_start`` tag on input port 0 marks symbol 0 (the first LTF symbol);
-      its value is the upstream CFO estimate in radians/sample.  The block uses
-      the tag to reset its frame state and re-emits a ``wifi_start`` tag on the
-      output vector that carries the SIGNAL field (symbol 2).  Automatic tag
-      propagation is disabled (TPP_DONT) because the LTF symbols produce no
-      output and therefore change the tag offset.
-      """
-
-      import numpy as np
-      import pmt
-      from gnuradio import gr
-
-
-      class blk(gr.basic_block):
-
-          # ------------------------------------------------------------------
-          # IEEE 802.11a/g/p frequency-domain constants
-          # ------------------------------------------------------------------
-
-          # 64-bin Long Training Field in FFT-shift order.  Indices 0..5 and
-          # 59..63 are the guard bands, index 32 is DC, and the 52 active bins
-          # carry the standard +/-1 BPSK values.
-          LTF_FREQ = np.array([
-              0, 0, 0, 0, 0, 0,
-              1, 1, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1, 1, -1, -1, 1, 1,
-              -1, 1, -1, 1, 1, 1, 1,
-              0,
-              1, -1, -1, 1, 1, -1, 1, -1, 1, -1, -1, -1, -1, -1, 1, 1, -1,
-              -1, 1, -1, 1, -1, 1, 1, 1, 1,
-              0, 0, 0, 0, 0,
-          ], dtype=np.complex64)
-
-          # Active subcarriers -26..-1 and +1..+26 (52 bins, DC excluded).
-          ACTIVE_IDX = np.concatenate((
-              np.arange(6, 32),
-              np.arange(33, 59),
-          )).astype(np.intp)
-
-          # Pilot subcarriers -21, -7, +7, +21.
-          PILOT_IDX = np.array([11, 25, 39, 53], dtype=np.intp)
-
-          # Base pilot values for those four subcarriers; the actual value of
-          # symbol n is PILOT_BASE * POLARITY[(n - 2) % 127].
-          PILOT_BASE = np.array([1, 1, 1, -1], dtype=np.complex64)
-
-          # Positions of the pilots inside the 52-element active vector.
-          PILOT_POS = np.array([5, 19, 32, 46], dtype=np.intp)
-
-          # Positions of the 48 data subcarriers inside the active vector.
-          DATA_POS = np.setdiff1d(np.arange(52), PILOT_POS).astype(np.intp)
-
-          # IEEE 802.11 pilot polarity sequence, p_0 .. p_126.
-          POLARITY = np.array([
-              1, 1, 1, 1, -1, -1, -1, 1, -1, -1, -1, -1, 1, 1, -1, 1, -1,
-              -1, 1, 1, -1, 1, 1, -1, 1, 1, 1, 1, 1, 1, -1, 1, 1, 1, -1, 1,
-              1, -1, -1, 1, 1, 1, -1, 1, -1, -1, -1, 1, -1, 1, -1, -1, 1,
-              -1, -1, 1, 1, 1, 1, 1, -1, -1, 1, 1, -1, -1, 1, -1, 1, -1, 1,
-              1, -1, -1, -1, 1, 1, -1, -1, -1, -1, 1, -1, -1, 1, -1, 1, 1,
-              1, 1, -1, 1, -1, 1, -1, 1, -1, -1, -1, -1, -1, 1, -1, 1, 1,
-              -1, 1, -1, 1, 1, 1, -1, -1, 1, -1, -1, -1, 1, 1, 1, -1, -1,
-              -1, -1, -1, -1, -1,
-          ], dtype=np.float32)
-
-          # Number of symbols in the preamble (two LTF symbols) and the index of
-          # the SIGNAL symbol, which is the first symbol this block outputs.
-          N_LTF = 2
-          SIGNAL_SYMBOL = 2
-
-          def __init__(self, tag_key="wifi_start"):
-              gr.basic_block.__init__(
-                  self,
-                  name="OFDM Equalize Symbols",
-                  in_sig=[(np.complex64, 64)],
-                  out_sig=[(np.complex64, 48)],
-              )
-
-              self.tag_key = pmt.intern(tag_key)
-
-              # Per-frame state.
-              self.frame_active = False
-              self.symbol_index = 0
-              self.ltf = np.zeros((self.N_LTF, 64), dtype=np.complex64)
-              self.H = None
-              self.cfo = 0.0
-
-              # TPP_DONT: the two LTF symbols are consumed without producing an
-              # output vector, so automatic tag forwarding would misplace the
-              # tag.  A correctly aligned tag is emitted in general_work().
-              self.set_tag_propagation_policy(gr.TPP_DONT)
-
-          # ------------------------------------------------------------------
-          # GNU Radio scheduler interface
-          # ------------------------------------------------------------------
-
-          def forecast(self, noutput_items, ninputs):
-              return [1]
-
-          def general_work(self, input_items, output_items):
-              in0 = input_items[0]        # shape (ninput, 64)
-              out0 = output_items[0]      # shape (noutput, 48)
-
-              ninput = len(in0)
-              noutput = len(out0)
-
-              nread = self.nitems_read(0)
-              tags = self.get_tags_in_range(0, nread, nread + ninput, self.tag_key)
-              tags.sort(key=lambda tag: tag.offset)
-
-              consumed = 0
-              produced = 0
-              tag_index = 0
-
-              while consumed < ninput and produced < noutput:
-                  absolute = nread + consumed
-
-                  # A wifi_start tag at this symbol starts a new frame.  Tags
-                  # strictly before the current position (possible when a call
-                  # returned early) are simply skipped.
-                  while tag_index < len(tags) and tags[tag_index].offset <= absolute:
-                      if tags[tag_index].offset == absolute:
-                          self._start_frame(
-                              pmt.to_double(tags[tag_index].value)
-                          )
-                      tag_index += 1
-
-                  # Ignore symbols until the preamble has been tagged.
-                  if not self.frame_active:
-                      consumed += 1
-                      continue
-
-                  symbol = in0[consumed]
-                  consumed += 1
-
-                  # Symbols 0 and 1 are the two copies of the LTF: buffer them
-                  # for the channel estimate and produce no output.
-                  if self.symbol_index < self.N_LTF:
-                      self.ltf[self.symbol_index] = symbol
-                      self.symbol_index += 1
-                      continue
-
-                  equalized = self._equalize(symbol, self.symbol_index)
-
-                  # The SIGNAL symbol is symbol 2 and the first output vector.
-                  if self.symbol_index == self.SIGNAL_SYMBOL:
-                      self.add_item_tag(
-                          0,
-                          self.nitems_written(0) + produced,
-                          self.tag_key,
-                          pmt.from_double(float(self.cfo)),
-                      )
-
-                  out0[produced] = equalized
-                  produced += 1
-                  self.symbol_index += 1
-
-              self.consume_each(consumed)
-              return produced
-
-          # ------------------------------------------------------------------
-          # Frame handling and DSP
-          # ------------------------------------------------------------------
-
-          def _start_frame(self, cfo):
-              """Reset all per-frame state at the first LTF symbol."""
-              self.frame_active = True
-              self.symbol_index = 0
-              self.ltf[:] = 0
-              self.H = None
-              self.cfo = cfo
-
-          def _estimate_channel(self):
-              """Least-squares channel estimate from the two averaged LTFs.
-
-              H[k] = 0.5 * (Y_ltf1[k] + Y_ltf2[k]) / LTF[k]
-
-              Only the 52 active subcarriers are estimated.  Bins whose LTF
-              reference is zero are left at zero instead of dividing by zero.
-              """
-              received = 0.5 * (self.ltf[0] + self.ltf[1])
-              y_active = received[self.ACTIVE_IDX]
-              reference = self.LTF_FREQ[self.ACTIVE_IDX]
-
-              H = np.zeros_like(y_active)
-              np.divide(
-                  y_active,
-                  reference,
-                  out=H,
-                  where=np.abs(reference) > 0,
-              )
-              return H.astype(np.complex64, copy=False)
-
-          def _equalize(self, symbol, symbol_index):
-              """Equalize one symbol and remove its common phase error.
-
-              Returns the 48 data subcarriers in ascending subcarrier order.
-              """
-              if self.H is None:
-                  self.H = self._estimate_channel()
-
-              y_active = symbol[self.ACTIVE_IDX]
-
-              # Zero-force equalization of all 52 active subcarriers.  Active
-              # bins always have a non-zero LTF reference, but the guard keeps a
-              # degenerate estimate (all-zero preamble) from raising a warning.
-              y_eq = np.zeros_like(y_active)
-              np.divide(
-                  y_active,
-                  self.H,
-                  out=y_eq,
-                  where=np.abs(self.H) > 0,
-              )
-
-              # Expected pilots for this symbol: the +/-1 pattern rotated by the
-              # 127-long polarity sequence, starting at the SIGNAL symbol.
-              polarity = self.POLARITY[
-                  (symbol_index - self.SIGNAL_SYMBOL) % len(self.POLARITY)
-              ]
-              expected = self.PILOT_BASE * polarity
-
-              # Fit common phase and a phase slope across the four pilots.
-              pilots = y_eq[self.PILOT_POS]
-              usable = np.abs(self.H[self.PILOT_POS]) > 0
-              if np.any(usable):
-                  carriers = (self.PILOT_IDX - 32)[usable]
-                  phases = np.unwrap(np.angle(pilots[usable] * expected[usable]))
-                  centered = carriers - carriers.mean()
-                  spread = np.dot(centered, centered)
-                  slope = np.dot(centered, phases) / spread if spread else 0.0
-                  phase = phases.mean() + slope * (self.ACTIVE_IDX - 32 - carriers.mean())
-                  y_eq *= np.exp(-1j * phase).astype(np.complex64)
-              return y_eq[self.DATA_POS].astype(np.complex64, copy=False)
+    _source_code: "#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\n\"\"\"OFDM Equalize\
+      \ Symbols for an IEEE 802.11a/g/p receiver.\n\nGNU Radio Embedded Python Block\
+      \ (gr.basic_block).\n\nReceive chain position\n----------------------\n    OFDM\
+      \ Sync Long\n        -> Stream to Vector (64)\n        -> FFT (size=64, forward=True,\
+      \ shift=True)\n        -> OFDM Equalize Symbols          (this block)\n    \
+      \    -> OFDM Decode Signal\n\nInput\n-----\nOne complex64 vector of length 64\
+      \ per OFDM symbol, in FFT-shift order:\nbin 0 = subcarrier -32, bin 32 = DC\
+      \ (subcarrier 0), bin 63 = subcarrier +31.\n\nOutput\n------\nOne complex64\
+      \ vector of length 48 per equalized symbol: the data\nsubcarriers -26..-1 and\
+      \ +1..+26 in ascending order, with the four pilots,\nDC and the guard bands\
+      \ removed.  This is the ordering expected by the\n802.11 deinterleaver.\n\n\
+      Tags\n----\nA ``wifi_start`` tag on input port 0 marks symbol 0 (the first LTF\
+      \ symbol);\nits value is the upstream CFO estimate in radians/sample.  The block\
+      \ uses\nthe tag to reset its frame state and re-emits a ``wifi_start`` tag on\
+      \ the\noutput vector that carries the SIGNAL field (symbol 2).  Automatic tag\n\
+      propagation is disabled (TPP_DONT) because the LTF symbols produce no\noutput\
+      \ and therefore change the tag offset.\n\"\"\"\n\nimport numpy as np\nimport\
+      \ pmt\nfrom gnuradio import gr\n\n\nclass blk(gr.basic_block):\n\n    # ------------------------------------------------------------------\n\
+      \    # IEEE 802.11a/g/p frequency-domain constants\n    # ------------------------------------------------------------------\n\
+      \n    # 64-bin Long Training Field in FFT-shift order.  Indices 0..5 and\n \
+      \   # 59..63 are the guard bands, index 32 is DC, and the 52 active bins\n \
+      \   # carry the standard +/-1 BPSK values.\n    LTF_FREQ = np.array([\n    \
+      \    0, 0, 0, 0, 0, 0,\n        1, 1, -1, -1, 1, 1, -1, 1, -1, 1, 1, 1, 1, 1,\
+      \ 1, -1, -1, 1, 1,\n        -1, 1, -1, 1, 1, 1, 1,\n        0,\n        1, -1,\
+      \ -1, 1, 1, -1, 1, -1, 1, -1, -1, -1, -1, -1, 1, 1, -1,\n        -1, 1, -1,\
+      \ 1, -1, 1, 1, 1, 1,\n        0, 0, 0, 0, 0,\n    ], dtype=np.complex64)\n\n\
+      \    # Active subcarriers -26..-1 and +1..+26 (52 bins, DC excluded).\n    ACTIVE_IDX\
+      \ = np.concatenate((\n        np.arange(6, 32),\n        np.arange(33, 59),\n\
+      \    )).astype(np.intp)\n\n    # Pilot subcarriers -21, -7, +7, +21.\n    PILOT_IDX\
+      \ = np.array([11, 25, 39, 53], dtype=np.intp)\n\n    # Base pilot values for\
+      \ those four subcarriers; the actual value of\n    # symbol n is PILOT_BASE\
+      \ * POLARITY[(n - 2) % 127].\n    PILOT_BASE = np.array([1, 1, 1, -1], dtype=np.complex64)\n\
+      \n    # Positions of the pilots inside the 52-element active vector.\n    PILOT_POS\
+      \ = np.array([5, 19, 32, 46], dtype=np.intp)\n\n    # Positions of the 48 data\
+      \ subcarriers inside the active vector.\n    DATA_POS = np.setdiff1d(np.arange(52),\
+      \ PILOT_POS).astype(np.intp)\n\n    # IEEE 802.11 pilot polarity sequence, p_0\
+      \ .. p_126.\n    POLARITY = np.array([\n        1, 1, 1, 1, -1, -1, -1, 1, -1,\
+      \ -1, -1, -1, 1, 1, -1, 1, -1,\n        -1, 1, 1, -1, 1, 1, -1, 1, 1, 1, 1,\
+      \ 1, 1, -1, 1, 1, 1, -1, 1,\n        1, -1, -1, 1, 1, 1, -1, 1, -1, -1, -1,\
+      \ 1, -1, 1, -1, -1, 1,\n        -1, -1, 1, 1, 1, 1, 1, -1, -1, 1, 1, -1, -1,\
+      \ 1, -1, 1, -1, 1,\n        1, -1, -1, -1, 1, 1, -1, -1, -1, -1, 1, -1, -1,\
+      \ 1, -1, 1, 1,\n        1, 1, -1, 1, -1, 1, -1, 1, -1, -1, -1, -1, -1, 1, -1,\
+      \ 1, 1,\n        -1, 1, -1, 1, 1, 1, -1, -1, 1, -1, -1, -1, 1, 1, 1, -1, -1,\n\
+      \        -1, -1, -1, -1, -1,\n    ], dtype=np.float32)\n\n    # Number of symbols\
+      \ in the preamble (two LTF symbols) and the index of\n    # the SIGNAL symbol,\
+      \ which is the first symbol this block outputs.\n    N_LTF = 2\n    SIGNAL_SYMBOL\
+      \ = 2\n\n    def __init__(self, tag_key=\"wifi_start\"):\n        gr.basic_block.__init__(\n\
+      \            self,\n            name=\"OFDM Equalize Symbols\",\n          \
+      \  in_sig=[(np.complex64, 64)],\n            out_sig=[(np.complex64, 48)],\n\
+      \        )\n\n        self.tag_key = pmt.intern(tag_key)\n\n        # Per-frame\
+      \ state.\n        self.frame_active = False\n        self.symbol_index = 0\n\
+      \        self.ltf = np.zeros((self.N_LTF, 64), dtype=np.complex64)\n       \
+      \ self.H = None\n        self.cfo = 0.0\n\n        # TPP_DONT: the two LTF symbols\
+      \ are consumed without producing an\n        # output vector, so automatic tag\
+      \ forwarding would misplace the\n        # tag.  A correctly aligned tag is\
+      \ emitted in general_work().\n        self.set_tag_propagation_policy(gr.TPP_DONT)\n\
+      \n    # ------------------------------------------------------------------\n\
+      \    # GNU Radio scheduler interface\n    # ------------------------------------------------------------------\n\
+      \n    def forecast(self, noutput_items, ninputs):\n        return [1]\n\n  \
+      \  def general_work(self, input_items, output_items):\n        in0 = input_items[0]\
+      \        # shape (ninput, 64)\n        out0 = output_items[0]      # shape (noutput,\
+      \ 48)\n\n        ninput = len(in0)\n        noutput = len(out0)\n\n        nread\
+      \ = self.nitems_read(0)\n        tags = self.get_tags_in_range(0, nread, nread\
+      \ + ninput, self.tag_key)\n        tags.sort(key=lambda tag: tag.offset)\n\n\
+      \        consumed = 0\n        produced = 0\n        tag_index = 0\n\n     \
+      \   while consumed < ninput and produced < noutput:\n            absolute =\
+      \ nread + consumed\n\n            # A wifi_start tag at this symbol starts a\
+      \ new frame.  Tags\n            # strictly before the current position (possible\
+      \ when a call\n            # returned early) are simply skipped.\n         \
+      \   while tag_index < len(tags) and tags[tag_index].offset <= absolute:\n  \
+      \              if tags[tag_index].offset == absolute:\n                    self._start_frame(\n\
+      \                        pmt.to_double(tags[tag_index].value)\n            \
+      \        )\n                tag_index += 1\n\n            # Ignore symbols until\
+      \ the preamble has been tagged.\n            if not self.frame_active:\n   \
+      \             consumed += 1\n                continue\n\n            symbol\
+      \ = in0[consumed]\n            consumed += 1\n\n            # Symbols 0 and\
+      \ 1 are the two copies of the LTF: buffer them\n            # for the channel\
+      \ estimate and produce no output.\n            if self.symbol_index < self.N_LTF:\n\
+      \                self.ltf[self.symbol_index] = symbol\n                self.symbol_index\
+      \ += 1\n                continue\n\n            equalized = self._equalize(symbol,\
+      \ self.symbol_index)\n\n            # The SIGNAL symbol is symbol 2 and the\
+      \ first output vector.\n            if self.symbol_index == self.SIGNAL_SYMBOL:\n\
+      \                self.add_item_tag(\n                    0,\n              \
+      \      self.nitems_written(0) + produced,\n                    self.tag_key,\n\
+      \                    pmt.from_double(float(self.cfo)),\n                )\n\n\
+      \            out0[produced] = equalized\n            produced += 1\n       \
+      \     self.symbol_index += 1\n\n        self.consume_each(consumed)\n      \
+      \  return produced\n\n    # ------------------------------------------------------------------\n\
+      \    # Frame handling and DSP\n    # ------------------------------------------------------------------\n\
+      \n    def _start_frame(self, cfo):\n        \"\"\"Reset all per-frame state\
+      \ at the first LTF symbol.\"\"\"\n        self.frame_active = True\n       \
+      \ self.symbol_index = 0\n        self.ltf[:] = 0\n        self.H = None\n  \
+      \      self.cfo = cfo\n\n    def _estimate_channel(self):\n        \"\"\"Least-squares\
+      \ channel estimate from the two averaged LTFs.\n\n        H[k] = 0.5 * (Y_ltf1[k]\
+      \ + Y_ltf2[k]) / LTF[k]\n\n        Only the 52 active subcarriers are estimated.\
+      \  Bins whose LTF\n        reference is zero are left at zero instead of dividing\
+      \ by zero.\n        \"\"\"\n        received = 0.5 * (self.ltf[0] + self.ltf[1])\n\
+      \        y_active = received[self.ACTIVE_IDX]\n        reference = self.LTF_FREQ[self.ACTIVE_IDX]\n\
+      \n        H = np.zeros_like(y_active)\n        np.divide(\n            y_active,\n\
+      \            reference,\n            out=H,\n            where=np.abs(reference)\
+      \ > 0,\n        )\n        return H.astype(np.complex64, copy=False)\n\n   \
+      \ def _equalize(self, symbol, symbol_index):\n        \"\"\"Equalize one symbol\
+      \ and remove its common phase error.\n\n        Returns the 48 data subcarriers\
+      \ in ascending subcarrier order.\n        \"\"\"\n        if self.H is None:\n\
+      \            self.H = self._estimate_channel()\n\n        y_active = symbol[self.ACTIVE_IDX]\n\
+      \n        # Zero-force equalization of all 52 active subcarriers.  Active\n\
+      \        # bins always have a non-zero LTF reference, but the guard keeps a\n\
+      \        # degenerate estimate (all-zero preamble) from raising a warning.\n\
+      \        y_eq = np.zeros_like(y_active)\n        np.divide(\n            y_active,\n\
+      \            self.H,\n            out=y_eq,\n            where=np.abs(self.H)\
+      \ > 0,\n        )\n\n        # Expected pilots for this symbol: the +/-1 pattern\
+      \ rotated by the\n        # 127-long polarity sequence, starting at the SIGNAL\
+      \ symbol.\n        polarity = self.POLARITY[\n            (symbol_index - self.SIGNAL_SYMBOL)\
+      \ % len(self.POLARITY)\n        ]\n        expected = self.PILOT_BASE * polarity\n\
+      \n        # Fit common phase and a phase slope across the four pilots.\n   \
+      \     pilots = y_eq[self.PILOT_POS]\n        usable = np.abs(self.H[self.PILOT_POS])\
+      \ > 0\n        if np.any(usable):\n            carriers = (self.PILOT_IDX -\
+      \ 32)[usable]\n            phases = np.unwrap(np.angle(pilots[usable] * expected[usable]))\n\
+      \            centered = carriers - carriers.mean()\n            spread = np.dot(centered,\
+      \ centered)\n            slope = np.dot(centered, phases) / spread if spread\
+      \ else 0.0\n            phase = phases.mean() + slope * (self.ACTIVE_IDX - 32\
+      \ - carriers.mean())\n            y_eq *= np.exp(-1j * phase).astype(np.complex64)\n\
+      \        return y_eq[self.DATA_POS].astype(np.complex64, copy=False)\n"
     affinity: ''
     alias: ''
     comment: ''
     maxoutbuf: '0'
     minoutbuf: '0'
-    tag_key: "'wifi_start'"
+    tag_key: '''wifi_start'''
   states:
+    _io_cache: ('OFDM Equalize Symbols', 'blk', [('tag_key', "'wifi_start'")], [('0',
+      'complex', 64)], [('0', 'complex', 48)], '', ['tag_key'])
     bus_sink: false
     bus_source: false
     bus_structure: null
     coordinate: [550, 650]
+    rotation: 0
+    state: enabled
+- name: equalized_to_stream
+  id: blocks_vector_to_stream
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_items: '48'
+    type: complex
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [830, 650]
     rotation: 0
     state: enabled
 - name: fft_vxx_0
@@ -713,272 +667,334 @@ blocks:
     coordinate: [650, 265]
     rotation: 0
     state: enabled
-- name: iio_pluto_source_0
-  id: ieee802_11_receiver_source
+- name: frame_loss
+  id: ieee802_11_known_frame_loss
   parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
     mode: source_mode
-    iq_file: iq_file
     seed: seed
     synthetic_frames: synthetic_frames
-    frequency: frequency
-    uri: pluto_uri
-    samp_rate: samp_rate
-    manual_gain: manual_gain
   states:
-    coordinate: [45, 114]
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [752, 968.0]
+    rotation: 0
+    state: enabled
+- name: frame_loss_stats
+  id: blocks_message_debug
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    en_uvec: 'False'
+    log_level: info
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1064, 944.0]
     rotation: 0
     state: enabled
 - name: frequency
   id: parameter
   parameters:
+    alias: ''
+    comment: ''
+    hide: none
     label: Receive center frequency (Hz)
+    short_id: ''
     type: intx
     value: '2412000000'
   states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
     coordinate: [350, 12]
     rotation: 0
     state: enabled
-- name: pluto_uri
-  id: parameter
+- name: iio_pluto_source_0
+  id: ieee802_11_receiver_source
   parameters:
-    label: Pluto IIO context URI
-    type: str
-    value: ''
+    affinity: ''
+    alias: ''
+    comment: ''
+    frequency: frequency
+    iq_file: iq_file
+    manual_gain: manual_gain
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    mode: source_mode
+    samp_rate: samp_rate
+    seed: seed
+    synthetic_frames: synthetic_frames
+    uri: pluto_uri
   states:
-    coordinate: [560, 12]
-    rotation: 0
-    state: enabled
-- name: threshold
-  id: parameter
-  parameters:
-    label: STF detection threshold
-    type: eng_float
-    value: '0.8'
-  states:
-    coordinate: [780, 12]
-    rotation: 0
-    state: enabled
-- name: correlation_window
-  id: parameter
-  parameters:
-    label: STF correlation window (samples)
-    type: intx
-    value: '48'
-  states:
-    coordinate: [1016, 12]
-    rotation: 0
-    state: enabled
-- name: manual_gain
-  id: parameter
-  parameters:
-    label: Pluto manual RX gain (dB)
-    type: eng_float
-    value: '64'
-  states:
-    coordinate: [1340, 12]
-    rotation: 0
-    state: enabled
-- name: source_mode
-  id: parameter
-  parameters:
-    label: Input source (pluto, file, synthetic)
-    type: str
-    value: 'pluto'
-  states:
-    coordinate: [8, 1020]
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [45, 114]
     rotation: 0
     state: enabled
 - name: iq_file
   id: parameter
   parameters:
+    alias: ''
+    comment: ''
+    hide: none
     label: Recorded cf32 IQ path
+    short_id: ''
     type: str
     value: ''
   states:
-    coordinate: [330, 1020]
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1824, 664.0]
     rotation: 0
     state: enabled
-- name: seed
+- name: manual_gain
   id: parameter
   parameters:
-    label: Synthetic source seed
-    type: intx
-    value: '0'
+    alias: ''
+    comment: ''
+    hide: none
+    label: Pluto manual RX gain (dB)
+    short_id: ''
+    type: eng_float
+    value: '64'
   states:
-    coordinate: [568, 1020]
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1340, 12]
     rotation: 0
     state: enabled
-- name: synthetic_frames
-  id: parameter
+- name: parse_mac
+  id: ieee802_11_parse_mac
   parameters:
-    label: Synthetic frame count
-    type: intx
-    value: '32'
+    affinity: ''
+    alias: ''
+    comment: ''
+    debug: 'False'
+    log: 'False'
+    maxoutbuf: '0'
+    minoutbuf: '0'
   states:
-    coordinate: [792, 1020]
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1096, 800]
     rotation: 0
     state: enabled
 - name: pcap_fifo
   id: parameter
   parameters:
+    alias: ''
+    comment: ''
+    hide: none
     label: Wireshark live capture FIFO
+    short_id: ''
     type: str
     value: ''
   states:
-    coordinate: [1020, 1020]
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1864, 216.0]
+    rotation: 0
+    state: enabled
+- name: pluto_uri
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: Pluto IIO context URI
+    short_id: ''
+    type: str
+    value: ''
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [560, 12]
+    rotation: 0
+    state: enabled
+- name: seed
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: Synthetic source seed
+    short_id: ''
+    type: intx
+    value: '0'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1864, 520.0]
+    rotation: 0
+    state: enabled
+- name: source_mode
+  id: parameter
+  parameters:
+    alias: ''
+    comment: ''
+    hide: none
+    label: Input source (pluto, file, synthetic)
+    short_id: ''
+    type: str
+    value: pluto
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1560, 24.0]
+    rotation: 0
+    state: enabled
+- name: stf_correlation_scaled
+  id: blocks_multiply_const_vxx
+  parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    const: '2.0'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    type: float
+    vlen: '1'
+  states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1220, 130]
     rotation: 0
     state: enabled
 - name: stf_power_delayed
   id: blocks_delay
   parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
     delay: '16'
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_ports: '1'
+    showports: 'False'
     type: float
     vlen: '1'
   states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
     coordinate: [866, 355]
     rotation: 0
     state: enabled
 - name: stf_power_mean
   id: blocks_add_xx
   parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
+    maxoutbuf: '0'
+    minoutbuf: '0'
+    num_inputs: '2'
     type: float
     vlen: '1'
-    num_inputs: '2'
   states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
     coordinate: [1090, 310]
     rotation: 0
     state: enabled
-- name: stf_correlation_scaled
-  id: blocks_multiply_const_vxx
+- name: synthetic_frames
+  id: parameter
   parameters:
-    type: float
-    const: '2.0'
-    vlen: '1'
+    alias: ''
+    comment: ''
+    hide: none
+    label: Synthetic frame count
+    short_id: ''
+    type: intx
+    value: '32'
   states:
-    coordinate: [1220, 130]
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [1848, 384.0]
     rotation: 0
     state: enabled
-- name: equalized_to_stream
-  id: blocks_vector_to_stream
+- name: threshold
+  id: parameter
   parameters:
-    type: complex
-    num_items: '48'
-    vlen: '1'
+    alias: ''
+    comment: ''
+    hide: none
+    label: STF detection threshold
+    short_id: ''
+    type: eng_float
+    value: '0.8'
   states:
-    coordinate: [830, 650]
-    rotation: 0
-    state: enabled
-- name: constellation
-  id: qtgui_const_sink_x
-  parameters:
-    type: complex
-    name: Equalized data subcarriers
-    size: '1024'
-    grid: 'True'
-    xmin: '-2'
-    xmax: '2'
-    ymin: '-2'
-    ymax: '2'
-  states:
-    coordinate: [1100, 610]
-    rotation: 0
-    state: enabled
-- name: decode_signal
-  id: ieee802_11_frame_equalizer
-  parameters:
-    algo: ieee802_11.LS
-    freq: frequency
-    bw: samp_rate
-    log: 'False'
-    debug: 'False'
-  states:
-    coordinate: [520, 785]
-    rotation: 0
-    state: enabled
-- name: decode_mac
-  id: ieee802_11_decode_mac
-  parameters:
-    log: 'False'
-    debug: 'False'
-  states:
-    coordinate: [840, 800]
-    rotation: 0
-    state: enabled
-- name: parse_mac
-  id: ieee802_11_parse_mac
-  parameters:
-    log: 'False'
-    debug: 'False'
-  states:
-    coordinate: [1096, 800]
-    rotation: 0
-    state: enabled
-- name: decoded_frames
-  id: blocks_message_debug
-  parameters:
-    en_uvec: 'False'
-    log_level: info
-  states:
-    coordinate: [1330, 800]
-    rotation: 0
-    state: enabled
-- name: frame_loss
-  id: ieee802_11_known_frame_loss
-  parameters:
-    mode: source_mode
-    seed: seed
-    synthetic_frames: synthetic_frames
-  states:
-    coordinate: [700, 903]
-    rotation: 0
-    state: enabled
-- name: frame_loss_stats
-  id: blocks_message_debug
-  parameters:
-    en_uvec: 'False'
-    log_level: info
-  states:
-    coordinate: [985, 910]
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
+    coordinate: [780, 12]
     rotation: 0
     state: enabled
 - name: wireshark_capture
   id: ieee802_11_pcap_fifo
   parameters:
+    affinity: ''
+    alias: ''
+    comment: ''
     fifo: pcap_fifo
   states:
+    bus_sink: false
+    bus_source: false
+    bus_structure: null
     coordinate: [1330, 910]
     rotation: 0
     state: enabled
+
 connections:
-- [iio_pluto_source_0, '0', blocks_delay_0, '0']
-- [iio_pluto_source_0, '0', blocks_multiply_xx_0, '0']
-- [blocks_delay_0, '0', blocks_multiply_xx_0, '1']
-- [iio_pluto_source_0, '0', blocks_complex_to_mag_squared_0, '0']
-- [blocks_complex_to_mag_squared_0, '0', fir_filter_xxx_0_0, '0']
-- [fir_filter_xxx_0_0, '0', stf_power_mean, '0']
-- [fir_filter_xxx_0_0, '0', stf_power_delayed, '0']
-- [stf_power_delayed, '0', stf_power_mean, '1']
-- [stf_power_mean, '0', blocks_divide_xx_0, '1']
-- [blocks_multiply_xx_0, '0', fir_filter_xxx_0, '0']
-- [fir_filter_xxx_0, '0', blocks_complex_to_mag_0, '0']
 - [blocks_complex_to_mag_0, '0', stf_correlation_scaled, '0']
-- [stf_correlation_scaled, '0', blocks_divide_xx_0, '0']
-- [iio_pluto_source_0, '0', epy_block_0, '0']
-- [fir_filter_xxx_0, '0', epy_block_0, '1']
+- [blocks_complex_to_mag_squared_0, '0', fir_filter_xxx_0_0, '0']
+- [blocks_delay_0, '0', blocks_multiply_xx_0, '1']
 - [blocks_divide_xx_0, '0', epy_block_0, '2']
+- [blocks_multiply_xx_0, '0', fir_filter_xxx_0, '0']
+- [blocks_stream_to_vector_0, '0', fft_vxx_0, '0']
+- [decode_mac, out, parse_mac, in]
+- [decode_signal, '0', decode_mac, '0']
 - [epy_block_0, '0', epy_block_1, '0']
 - [epy_block_1, '0', blocks_stream_to_vector_0, '0']
-- [blocks_stream_to_vector_0, '0', fft_vxx_0, '0']
-- [fft_vxx_0, '0', epy_block_2, '0']
 - [epy_block_2, '0', equalized_to_stream, '0']
 - [equalized_to_stream, '0', constellation, '0']
-- [fft_vxx_0, '0', decode_signal, '0']
-- [decode_signal, '0', decode_mac, '0']
-- [decode_mac, out, parse_mac, in]
+- [epy_block_2, '0', decode_signal, '0']
+- [fft_vxx_0, '0', epy_block_2, '0']
+- [fir_filter_xxx_0, '0', blocks_complex_to_mag_0, '0']
+- [fir_filter_xxx_0, '0', epy_block_0, '1']
+- [fir_filter_xxx_0_0, '0', stf_power_delayed, '0']
+- [fir_filter_xxx_0_0, '0', stf_power_mean, '0']
+- [frame_loss, stats, frame_loss_stats, print]
+- [iio_pluto_source_0, '0', blocks_complex_to_mag_squared_0, '0']
+- [iio_pluto_source_0, '0', blocks_delay_0, '0']
+- [iio_pluto_source_0, '0', blocks_multiply_xx_0, '0']
+- [iio_pluto_source_0, '0', epy_block_0, '0']
 - [parse_mac, out, decoded_frames, print]
 - [parse_mac, out, frame_loss, decoded]
 - [parse_mac, out, wireshark_capture, in]
-- [frame_loss, stats, frame_loss_stats, print]
+- [stf_correlation_scaled, '0', blocks_divide_xx_0, '0']
+- [stf_power_delayed, '0', stf_power_mean, '1']
+- [stf_power_mean, '0', blocks_divide_xx_0, '1']
+
 metadata:
   file_format: 1
   grc_version: 3.10.12.0

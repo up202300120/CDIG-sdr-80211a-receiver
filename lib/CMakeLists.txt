@@ -15,6 +15,7 @@ check_include_file_cxx("emmintrin.h" SSE2_SUPPORTED)
 list(APPEND ieee802_11_sources
     constellations_impl.cc
     decode_mac.cc
+    decode_signal.cc
     equalizer/base.cc
     equalizer/comb.cc
     equalizer/ls.cc

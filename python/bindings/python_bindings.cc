@@ -7,6 +7,7 @@
  *
  */
 
+#include <ieee802_11/decode_signal.h>
 #include <pybind11/pybind11.h>
 
 #define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
@@ -53,6 +54,11 @@ PYBIND11_MODULE(ieee802_11_python, m)
     // gr_modtool to insert binding function calls
     // Please do not delete
     /**************************************/
+    using gr::ieee802_11::decode_signal;
+    py::class_<decode_signal, gr::block, gr::basic_block, decode_signal::sptr>(m, "decode_signal")
+        .def(py::init(&decode_signal::make), py::arg("frequency"), py::arg("bandwidth"))
+        .def("set_frequency", &decode_signal::set_frequency);
+
     // BINDING_FUNCTION_CALLS(
     bind_constellations(m);
     bind_decode_mac(m);

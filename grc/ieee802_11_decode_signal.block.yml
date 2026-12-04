@@ -1,0 +1,21 @@
+id: ieee802_11_decode_signal
+label: OFDM Decode SIGNAL
+category: '[IEEE802.11]'
+
+parameters:
+- {id: freq, label: Frequency, dtype: real}
+- {id: bw, label: Bandwidth, dtype: real}
+
+inputs:
+- {domain: stream, dtype: complex, vlen: 48}
+
+outputs:
+- {domain: stream, dtype: byte, vlen: 48}
+
+templates:
+    imports: import ieee802_11
+    make: ieee802_11.decode_signal(${freq}, ${bw})
+    callbacks:
+    - set_frequency(${freq})
+
+file_format: 1

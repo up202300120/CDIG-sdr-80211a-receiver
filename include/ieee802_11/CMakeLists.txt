@@ -13,6 +13,7 @@ install(FILES
     api.h
     constellations.h
     decode_mac.h
+    decode_signal.h
     frame_equalizer.h
     parse_mac.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ieee802_11

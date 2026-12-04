@@ -20,6 +20,8 @@ bool decode_signal_viterbi(const uint8_t* coded_bits,
 bool parse_signal_info(const uint8_t* decoded_bits,
                        signal_info& info);
 
+bool decode_signal_field(const uint8_t* interleaved_bits, signal_info& info);
+
 } // namespace ieee802_11
 } // namespace gr
 

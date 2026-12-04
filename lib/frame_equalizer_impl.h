@@ -45,7 +45,6 @@ public:
 
 private:
     bool decode_signal_field(uint8_t* rx_bits);
-    void deinterleave(uint8_t* rx_bits);
 
     equalizer::base* d_equalizer;
     gr::thread::mutex d_mutex;
@@ -67,7 +66,6 @@ private:
     int d_frame_symbols;
     int d_frame_encoding;
 
-    uint8_t d_deinterleaved[48];
     gr_complex symbols[48];
 
     std::shared_ptr<gr::digital::constellation> d_frame_mod;
@@ -76,7 +74,6 @@ private:
     constellation_16qam::sptr d_16qam;
     constellation_64qam::sptr d_64qam;
 
-    static const int interleaver_pattern[48];
 };
 
 } // namespace ieee802_11

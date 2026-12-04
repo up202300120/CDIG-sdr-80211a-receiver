@@ -15,7 +15,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCDIG_GRC_INSTALL_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/gnuradio/cdig"
 cmake --build build --parallel
 cmake --install build
-python3 -c 'from ieee802_11 import frame_equalizer, decode_mac, parse_mac'
+python3 -c 'from ieee802_11 import decode_signal, decode_mac, parse_mac'
 ```
 
 Restart Companion after installing block definitions. If a missing-block warning persists, add the installation directory to `GRC_BLOCKS_PATH` before starting Companion.
@@ -36,7 +36,7 @@ Open [CDIG_full.grc](src/CDIG_full.grc), edit the Parameter blocks, then run wit
 | Correlation window | 48 samples | Averaging length for the STF correlation and power estimates, from 1 to 128 samples. The FFT uses the 64 useful samples per legacy OFDM symbol. |
 | Manual Pluto gain | 64 dB | RF gain in manual mode, 0 to 73 dB subject to the Pluto limit on the tuned band. |
 
-The constellation displays equalized data tones. The known-frame loss monitor matches decoded identifiers to the synthetic manifest and reports expected, matched, missing, duplicate, and unexpected counts. See the [Wireshark guide](docs/WIRESHARK_TESTING.md) for live capture.
+The project’s **OFDM Equalize Symbols** block feeds both the constellation display and **OFDM Decode SIGNAL**. The SIGNAL block selects the data modulation and passes hard decisions to **WiFi Decode MAC**. The known-frame loss monitor matches decoded identifiers to the synthetic manifest and reports expected, matched, missing, duplicate, and unexpected counts. See the [Wireshark guide](docs/WIRESHARK_TESTING.md) for live capture.
 
 ## Verify
 
@@ -65,7 +65,7 @@ Sync Long aligns the FFT using the long training field. Each legacy OFDM symbol 
 | 100 | 71,204,864 | 402 | 6: 1, 12: 6, 18: 87, 24: 308 |
 | **Total** | **471,204,864** | **1,221** | |
 
-All three recordings were consumed to EOF. The table and chart show one measured run. Repeated replays yielded 642–645 valid frames on channel 36 and 398–402 on channel 100. The recordings have no transmitted-frame manifest for measuring loss.
+The table and chart show the earlier WiFi Frame Equalizer baseline. All three recordings were consumed to EOF. Repeated baseline replays yielded 642–645 valid frames on channel 36 and 398–402 on channel 100. Replaying all three files through the project’s OFDM Equalize Symbols block yielded 632, 128, and 179 CRC-valid frames on channels 36, 6, and 100, respectively. The recordings have no transmitted-frame manifest for measuring loss.
 
 | Check | Measured result |
 |---|---|

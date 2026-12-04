@@ -190,5 +190,16 @@ bool parse_signal_info(const uint8_t* decoded_bits,
     return true;
 }
 
+bool decode_signal_field(const uint8_t* interleaved_bits, signal_info& info)
+{
+    std::array<uint8_t, 48> coded_bits{};
+    std::array<uint8_t, NUM_BITS> decoded_bits{};
+    for (unsigned int i = 0; i < coded_bits.size(); ++i)
+        coded_bits[i] = interleaved_bits[3 * (i % 16) + i / 16];
+
+    return decode_signal_viterbi(coded_bits.data(), decoded_bits.data()) &&
+           parse_signal_info(decoded_bits.data(), info);
+}
+
 } // namespace ieee802_11
 } // namespace gr

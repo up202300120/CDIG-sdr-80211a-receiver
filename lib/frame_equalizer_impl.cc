@@ -269,22 +269,8 @@ int frame_equalizer_impl::general_work(int noutput_items,
 
 bool frame_equalizer_impl::decode_signal_field(uint8_t* rx_bits)
 {
-    uint8_t decoded_bits[24] = {};
-
-    // Reorganizar os 48 bits recebidos segundo o interleaver IEEE 802.11a.
-    deinterleave(rx_bits);
-
-    // Descodificação Viterbi de trama finita: 24 bits de entrada e 48 bits
-    // codificados, com estado inicial e final iguais a zero.
-    if (!decode_signal_viterbi(d_deinterleaved, decoded_bits)) {
-        dout << "SIGNAL: Viterbi decoding failed" << std::endl;
-        return false;
-    }
-
     signal_info info{};
-
-    // Validar RATE, LENGTH, bit reservado, paridade e tail bits.
-    if (!parse_signal_info(decoded_bits, info)) {
+    if (!::gr::ieee802_11::decode_signal_field(rx_bits, info)) {
         dout << "SIGNAL: invalid SIGNAL field" << std::endl;
         return false;
     }
@@ -331,21 +317,6 @@ bool frame_equalizer_impl::decode_signal_field(uint8_t* rx_bits)
 
     return true;
 }
-
-void frame_equalizer_impl::deinterleave(uint8_t* rx_bits)
-{
-    for (int i = 0; i < 48; i++) {
-        d_deinterleaved[i] = rx_bits[interleaver_pattern[i]];
-    }
-}
-
-
-
-const int frame_equalizer_impl::interleaver_pattern[48] = {
-    0, 3, 6, 9,  12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45,
-    1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46,
-    2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38, 41, 44, 47
-};
 
 } /* namespace ieee802_11 */
 } /* namespace gr */
