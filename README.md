@@ -42,13 +42,9 @@ The receiver window has **Constellation**, **Input spectrum**, and **Frame detec
 
 ## Verify
 
-```sh
-python3 -B tests/check_receiver.py
-python3 -B tests/check_mac_receiver.py
-python3 -B tests/check_sources.py --recordings tests/Wifi_Project_Baseband_recordings
-```
+To test the operation, you need to open CDIG_full.grc in gnu-radio. Press F6, choose a mode (File, Pluto or Synthetic), Synthetic is mostly for sanity check, we added a custom block Known-Frame Loss Monitor to check if any frames are being lost in the pipeline, set a seed for the synthetic package generator and the custom block will inherit it.
 
-The teacher recordings are tracked with Git LFS. Run `git lfs pull` after cloning to fetch the IQ files before running the recording tests. Add `--recording Sample3_20MHz_Channel100.bin` to replay a single file. The option can be repeated to select several files. The [course guides](docs/) cover the receiver theory. The native blocks build on [gr-ieee802-11](https://github.com/bastibl/gr-ieee802-11). See [COPYING](COPYING) and the source headers.
+In File or Pluto mode, the console shows the length of each successfully decoded Wi-Fi frame. frame bytes includes the 4-byte checksum (FCS), while pdu length shows how many bytes the receiver forwards after removing it. For example, a 32-byte Block ACK appears as a 28-byte PDU.
 
 ## Receiver measurements
 
@@ -83,4 +79,4 @@ Dashed lines mark the default parameter settings.
 
 On the seeded sweep, the threshold of 0.25 and the one-sample window both reduced decode yield. The default 0.8 threshold and 48-sample window recovered all 32 frames. A threshold of 1.0 rejects all detections because the normalized metric must strictly exceed it. The [measured CSVs](docs/results/) contain the full parameter sweeps.
 
-The 3 December 2026 Pluto capture recorded 18 CRC-valid frames on channel 11 over 30,000,000 received IQ samples, with USB overflows. The new manual-gain path and its over-the-air Wireshark capture still need a connected Pluto. Follow the [live verification procedure](docs/WIRESHARK_TESTING.md).
+The 3 December 2026 Pluto capture recorded 18 CRC-valid frames on channel 11 over 30,000,000 received IQ samples, with USB overflows. 
