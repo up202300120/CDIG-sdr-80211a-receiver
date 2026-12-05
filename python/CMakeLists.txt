@@ -9,4 +9,5 @@
 add_subdirectory(bindings)
 configure_file(__init__.py "${CDIG_PYTHON_BUILD_DIR}/__init__.py" COPYONLY)
 configure_file(receiver_support.py "${CDIG_PYTHON_BUILD_DIR}/receiver_support.py" COPYONLY)
-install(FILES __init__.py receiver_support.py DESTINATION "${CDIG_PYTHON_INSTALL_DIR}")
+configure_file(receiver_gui.py "${CDIG_PYTHON_BUILD_DIR}/receiver_gui.py" COPYONLY)
+install(FILES __init__.py receiver_support.py receiver_gui.py DESTINATION "${CDIG_PYTHON_INSTALL_DIR}")

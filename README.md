@@ -22,7 +22,7 @@ Restart Companion after installing block definitions. If a missing-block warning
 
 ## Run in Companion
 
-Open [CDIG_full.grc](src/CDIG_full.grc), edit the Parameter blocks, then run with **F6**.
+Open [CDIG_full.grc](src/CDIG_full.grc) and press **F6**. Choose the source in the startup dialog and use **Browse** for file replay. The receiver window has editable controls for frequency, threshold, correlation window, and manual Pluto gain. To change the source, stop the flowgraph and press **F6** again.
 
 | Source mode | Setup |
 |---|---|
@@ -48,7 +48,7 @@ python3 -B tests/check_mac_receiver.py
 python3 -B tests/check_sources.py --recordings tests/Wifi_Project_Baseband_recordings
 ```
 
-The teacher recordings are tracked with Git LFS. Run `git lfs pull` after cloning to fetch the IQ files before running the recording tests. Add `--recording Sample3_20MHz_Channel100.bin` to replay a single file. The option can be repeated to select several files. The [course guides](doc/) cover the receiver theory. The native blocks build on [gr-ieee802-11](https://github.com/bastibl/gr-ieee802-11). See [COPYING](COPYING) and the source headers.
+The teacher recordings are tracked with Git LFS. Run `git lfs pull` after cloning to fetch the IQ files before running the recording tests. Add `--recording Sample3_20MHz_Channel100.bin` to replay a single file. The option can be repeated to select several files. The [course guides](docs/) cover the receiver theory. The native blocks build on [gr-ieee802-11](https://github.com/bastibl/gr-ieee802-11). See [COPYING](COPYING) and the source headers.
 
 ## Receiver measurements
 
