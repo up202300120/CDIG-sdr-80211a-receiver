@@ -152,7 +152,7 @@ def verify_controls(receiver_type, directory):
     for gain in (0, 32, 64, 73):
         source = MockPluto()
         with patch("gnuradio.iio.fmcomms2_source_fc32", return_value=source):
-            receiver = receiver_type(pluto_uri="mock", manual_gain=gain)
+            receiver = receiver_type(source_mode="pluto", pluto_uri="mock", manual_gain=gain)
         assert source.modes == [(0, "manual")], source.modes
         assert source.gains == [(0, gain)], source.gains
         gain_rows.append(dict(requested_db=gain, delivered_db=source.gains[0][1]))

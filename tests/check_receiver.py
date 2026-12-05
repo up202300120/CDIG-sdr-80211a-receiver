@@ -76,7 +76,8 @@ def limit_hardware_samples(receiver, samples):
     source = receiver.iio_pluto_source_0
     head = blocks.head(gr.sizeof_gr_complex, samples)
     for port in (receiver.blocks_complex_to_mag_squared_0, receiver.blocks_delay_0,
-                 (receiver.blocks_multiply_xx_0, 0), (receiver.epy_block_0, 0)):
+                 (receiver.blocks_multiply_xx_0, 0), (receiver.epy_block_0, 0),
+                 receiver.input_spectrum):
         receiver.disconnect(source, port)
         receiver.connect(head, port)
     receiver.connect(source, head)
@@ -124,6 +125,8 @@ def synthetic(receiver_type):
 
         source = blocks.vector_source_c(iq.astype(np.complex64))
         receiver = new_receiver(receiver_type, source=source)
+        # The Qt frequency sink needs larger work buffers than this DSP test permits.
+        receiver.disconnect(receiver.iio_pluto_source_0, receiver.input_spectrum)
         sink = monitor(receiver)
         receiver.run(max_items)
         output = np.asarray(sink.data()).reshape(-1, 48)
@@ -164,6 +167,7 @@ class TestSource(gr.hier_block2):
 
 
 def new_receiver(receiver_type, source=None, **options):
+    options.setdefault("source_mode", "pluto")
     if source is None:
         return receiver_type(**options)
     from unittest.mock import patch

@@ -38,6 +38,8 @@ Open [CDIG_full.grc](src/CDIG_full.grc), edit the Parameter blocks, then run wit
 
 The project’s **OFDM Equalize Symbols** block feeds both the constellation display and **OFDM Decode SIGNAL**. The SIGNAL block selects the data modulation and passes hard decisions to **WiFi Decode MAC**. The known-frame loss monitor matches decoded identifiers to the synthetic manifest and reports expected, matched, missing, duplicate, and unexpected counts. See the [Wireshark guide](docs/WIRESHARK_TESTING.md) for live capture.
 
+The receiver window has **Constellation**, **Input spectrum**, and **Frame detection** tabs. The frame-detection trace shows the STF correlation when it crosses the configured threshold. Turn on **Print SIGNAL tags in console** to see frame length, encoding, and frequency offset after a valid SIGNAL header.
+
 ## Verify
 
 ```sh

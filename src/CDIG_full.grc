@@ -178,7 +178,7 @@ blocks:
     color9: '"dark green"'
     comment: ''
     grid: 'True'
-    gui_hint: ''
+    gui_hint: receiver_views@0
     label1: ''
     label10: ''
     label2: ''
@@ -964,6 +964,83 @@ blocks:
     rotation: 0
     state: enabled
 
+- name: receiver_views
+  id: qtgui_tab_widget
+  parameters:
+    gui_hint: 1,0,1,1
+    label0: Constellation
+    label1: Input spectrum
+    label2: Frame detection
+    num_tabs: '3'
+  states:
+    coordinate: [1480, 620]
+    rotation: 0
+    state: enabled
+- name: debug_signal_tags
+  id: variable_qtgui_check_box
+  parameters:
+    'false': 'False'
+    gui_hint: 0,0,1,1
+    label: Print SIGNAL tags in console
+    'true': 'True'
+    type: bool
+    value: 'False'
+  states:
+    coordinate: [1480, 746]
+    rotation: 0
+    state: enabled
+- name: input_spectrum
+  id: qtgui_freq_sink_x
+  parameters:
+    average: '0.2'
+    bw: samp_rate
+    fc: '0'
+    fftsize: '1024'
+    grid: 'True'
+    gui_hint: receiver_views@1
+    label1: Input IQ
+    name: Input IQ spectrum (baseband)
+    type: complex
+    update_time: '0.20'
+  states:
+    coordinate: [64, 308]
+    rotation: 0
+    state: enabled
+- name: stf_detection_plot
+  id: qtgui_time_sink_x
+  parameters:
+    entags: 'False'
+    grid: 'True'
+    gui_hint: receiver_views@2
+    label1: STF correlation
+    name: Short-training correlation
+    size: '1024'
+    srate: samp_rate
+    tr_level: threshold
+    tr_mode: qtgui.TRIG_MODE_NORM
+    type: float
+    update_time: '0.20'
+    ylabel: Normalized correlation
+    ymax: '1.1'
+    ymin: '0'
+  states:
+    coordinate: [1496, 365]
+    rotation: 0
+    state: enabled
+- name: signal_tag_debug
+  id: blocks_tag_debug
+  parameters:
+    display: debug_signal_tags
+    filter: ''
+    name: Decoded SIGNAL
+    num_inputs: '1'
+    type: byte
+    vlen: '48'
+  states:
+    coordinate: [475, 925]
+    rotation: 0
+    state: enabled
+
 connections:
 - [blocks_complex_to_mag_0, '0', stf_correlation_scaled, '0']
 - [blocks_complex_to_mag_squared_0, '0', fir_filter_xxx_0_0, '0']
@@ -975,9 +1052,9 @@ connections:
 - [decode_signal, '0', decode_mac, '0']
 - [epy_block_0, '0', epy_block_1, '0']
 - [epy_block_1, '0', blocks_stream_to_vector_0, '0']
+- [epy_block_2, '0', decode_signal, '0']
 - [epy_block_2, '0', equalized_to_stream, '0']
 - [equalized_to_stream, '0', constellation, '0']
-- [epy_block_2, '0', decode_signal, '0']
 - [fft_vxx_0, '0', epy_block_2, '0']
 - [fir_filter_xxx_0, '0', blocks_complex_to_mag_0, '0']
 - [fir_filter_xxx_0, '0', epy_block_0, '1']
@@ -994,6 +1071,9 @@ connections:
 - [stf_correlation_scaled, '0', blocks_divide_xx_0, '0']
 - [stf_power_delayed, '0', stf_power_mean, '1']
 - [stf_power_mean, '0', blocks_divide_xx_0, '1']
+- [iio_pluto_source_0, '0', input_spectrum, '0']
+- [blocks_divide_xx_0, '0', stf_detection_plot, '0']
+- [decode_signal, '0', signal_tag_debug, '0']
 
 metadata:
   file_format: 1

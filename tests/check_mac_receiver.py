@@ -153,7 +153,7 @@ def hardware(receiver_type, uri, channels, samples):
     total = 0
     for number in channels:
         frequency = (2407 + 5 * number) * 1_000_000
-        receiver = receiver_type(frequency=frequency, pluto_uri=uri)
+        receiver = receiver_type(source_mode="pluto", frequency=frequency, pluto_uri=uri)
         pdus = collect(receiver, samples)
         types = Counter(metadata_field(pmt.car(pdu), "subtype") or "unknown" for pdu in pdus)
         rates = Counter(RATES_MBPS[metadata_field(pmt.car(pdu), "encoding")] for pdu in pdus)
